@@ -17,9 +17,11 @@ The domain package does not install Harbor, Stirrup, LiteLLM, Torch or Transform
 ```sh
 docker build -f runtime/base/Dockerfile -t assetopsbench/runtime:base .
 docker build -t assetopsbench/runtime:tsfm runtime/tsfm
+docker build -f runtime/tsfm/Dockerfile.server -t assetopsbench/server:tsfm .
+docker run --rm --network none assetopsbench/server:tsfm python /srv/check_server.py
 ```
 
-The scientific image is validated on Linux aarch64/CPU. Validate a separate dependency lock before using another platform. Builds require package/image registry access. Images contain dependencies and server code, not new task packages, model checkpoints or datasets. Existing public source fixtures remain unchanged and are excluded from the domain wheel.
+The scientific image is validated on Linux aarch64/CPU. Validate a separate dependency lock before using another platform. Builds require package/image registry access. The lightweight image contains server code. `assetopsbench/runtime:tsfm` is a scientific dependency base; `assetopsbench/server:tsfm` layers in domain servers and loader schemas and defaults to the TSFM HTTP server. Neither image adds task packages, model checkpoints or datasets. Existing public source fixtures remain unchanged and are excluded from the domain wheel.
 
 ## Run your task
 
@@ -31,7 +33,7 @@ Supply an ordinary Harbor task directory containing `task.toml`, `instruction.md
 
 Harbor 0.25.0/schema 1.4 is the compatibility target. Task owners supply their own data, checkpoint resources, reference solution, service initialization and success criteria. No benchmark task conversion or new scoring policy is included here.
 
-The built-in HTTP launcher serves IoT, utilities, work orders, failure-mode/sensor relations, vibration or TSFM. Run `uv run aob-mcp-server --help` for options. Customer MCP servers use normal Harbor MCP declarations and Compose services; they do not register with this launcher or need CouchDB.
+The built-in HTTP launcher serves IoT, utilities, work orders, failure-mode/sensor relations, vibration or TSFM. Run `uv run aob-mcp-server --help` for options. For Compose access, pass the matching `--allowed-host` value to the server launcher. Configure task-owned database connections and explicitly mount shared storage and resources. Customer MCP servers use normal Harbor MCP declarations and Compose services; they do not register with this launcher or need CouchDB.
 
 If tools exchange files, explicitly mount the same trial-local directory at the same path in participating containers. Remote servers need explicit artifact transfer: their file paths are not automatically local paths. Give each trial isolated mutable state and scope credentials to the service or agent needing them.
 

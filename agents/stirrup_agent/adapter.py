@@ -8,7 +8,7 @@ from harbor.agents.agent_auth_resolution import ModelConnectionSpec, ProviderAcc
 from harbor.agents.capabilities import AgentCapabilities
 from harbor.agents.installed.base import BaseInstalledAgent, with_prompt_template
 from harbor.agents.options import InstalledAgentOptions
-from pydantic import Field, PositiveInt
+from pydantic import Field, PositiveInt, field_validator
 from typing import Literal
 
 from agents.stirrup_agent.trajectory import to_atif
@@ -23,11 +23,26 @@ class StirrupOptions(InstalledAgentOptions):
     context_summarization_cutoff: float = Field(default=0.75, gt=0, le=1)
     answer_path: str | None = None
     answer_format: Literal["text", "json"] = "text"
+    output_roots: list[str] = Field(
+        default_factory=lambda: ["/app/output", "/workspace-share", "/work"],
+        description="Absolute directories containing task-owned reported output files",
+    )
+
     mcp_spill_threshold_bytes: PositiveInt = 100 * 1024
     mcp_artifact_dir: str = "/workspace-share/mcp_results"
     cacheable_mcp_tools: list[str] = Field(default_factory=list)
     max_tokens: PositiveInt = 8_192
     max_turns: PositiveInt = 100
+
+    @field_validator("output_roots")
+    @classmethod
+    def valid_output_roots(cls, roots):
+        if not roots or any(
+            not Path(root).is_absolute() or Path(root).resolve() == Path("/")
+            for root in roots
+        ):
+            raise ValueError("output_roots must contain non-root absolute directories")
+        return roots
 
 
 class StirrupAgent(BaseInstalledAgent):
@@ -97,6 +112,7 @@ class StirrupAgent(BaseInstalledAgent):
                 "context_summarization_cutoff",
                 "answer_path",
                 "answer_format",
+                "output_roots",
                 "mcp_spill_threshold_bytes",
                 "mcp_artifact_dir",
                 "cacheable_mcp_tools",

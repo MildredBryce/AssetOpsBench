@@ -152,14 +152,14 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 requests.append((self.path, self.headers["Authorization"], body))
                 name, args = (
-                    ("code_exec", {"cmd": "python -c 'print(6 * 7)'"})
+                    ("code_exec", {"cmd": code_command})
                     if len(requests) == 1
-                    # Stirrup's default finish raised ValueError for these paths.
+                    # Finish must honor the configured customer output root.
                     else (
                         "finish",
                         {
                             "reason": "Done",
-                            "paths": [],
+                            "paths": [str(custom_output)],
                         },
                     )
                 )
@@ -189,6 +189,13 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                     RecordingTaskCodeExecToolProvider,
                 ),
             ):
+                custom_output = Path(directory) / "customer-deliverables" / "report.txt"
+                # The requested file can be produced by another tool/service.
+                # Keep host-side code_exec in its local workspace; this test
+                # exercises forwarding and validation of that durable artifact.
+                custom_output.parent.mkdir()
+                custom_output.write_text("42")
+                code_command = "python -c 'print(6 * 7)'"
                 await run(
                     {
                         "model": "openai/test",
@@ -200,6 +207,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                         "reasoning_effort": None,
                         "instruction": "Calculate six times seven.",
                         "log_dir": directory,
+                        "output_roots": [str(custom_output.parent)],
                     }
                 )
                 agent = StirrupAgent(
@@ -209,6 +217,9 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                     shell_timeout_sec=600,
                     time_budget_sec=120,
                 )
+                self.assertEqual(custom_output.read_text(), "42")
+                finish_record = json.loads((Path(directory) / "final-answer.json").read_text())
+                self.assertEqual(finish_record["paths"], [str(custom_output)])
                 context = AgentContext()
                 agent.populate_context_post_run(context)
                 self.assertEqual(

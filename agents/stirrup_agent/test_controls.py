@@ -113,3 +113,46 @@ def test_domain_grounding_and_fresh_shell_guidance():
     assert "requested output format" in prompt
     assert "fresh shell" in prompt
     assert "backing databases" in prompt
+
+
+@pytest.mark.anyio
+async def test_finish_accepts_existing_file_in_configured_output_root(tmp_path):
+    root = tmp_path / "customer-outputs"
+    root.mkdir()
+    output = root / "report.txt"
+    output.write_text("synthetic output")
+    tool = build_finish_tool(output_roots=[str(root)])
+    result = await tool.executor(TaskFinishParams(paths=[str(output)]))
+    assert result.success
+
+
+@pytest.mark.anyio
+async def test_finish_rejects_existing_file_outside_configured_output_root(tmp_path):
+    root = tmp_path / "allowed"
+    root.mkdir()
+    output = tmp_path / "outside.txt"
+    output.write_text("synthetic output")
+    tool = build_finish_tool(output_roots=[str(root)])
+    assert not (await tool.executor(TaskFinishParams(paths=[str(output)]))).success
+    traversal = root / ".." / "outside.txt"
+    assert not (await tool.executor(TaskFinishParams(paths=[str(traversal)]))).success
+    link = root / "escape.txt"
+    link.symlink_to(output)
+    assert not (await tool.executor(TaskFinishParams(paths=[str(link)]))).success
+
+
+@pytest.mark.anyio
+async def test_finish_rejects_missing_file_in_configured_output_root(tmp_path):
+    tool = build_finish_tool(output_roots=[str(tmp_path)])
+    assert not (await tool.executor(TaskFinishParams(paths=[str(tmp_path / 'missing.txt')]))).success
+
+
+@pytest.mark.parametrize("roots", [[], ["relative"], ["/"], ["/aob-output-root-placeholder/.."]])
+def test_invalid_output_roots_fail_configuration(roots):
+    with pytest.raises(ValueError, match="output_roots"):
+        build_finish_tool(output_roots=roots)
+    with pytest.raises(ValueError, match="output_roots"):
+        StirrupAgent(
+            logs_dir=Path("unused"), context_window_tokens=10000,
+            shell_timeout_sec=60, time_budget_sec=120, output_roots=roots,
+        )

@@ -242,6 +242,7 @@ async def run(config):
             answer_path=config.get("answer_path"),
             answer_format=config.get("answer_format", "text"),
             require_answer=not config.get("code_enabled", True),
+            output_roots=config.get("output_roots"),
         ),
         context_summarization_cutoff=config.get("context_summarization_cutoff", 0.75),
         logger=build_full_summary_logger(),

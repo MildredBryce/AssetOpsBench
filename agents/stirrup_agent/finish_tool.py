@@ -40,7 +40,17 @@ def build_finish_tool(
     answer_path=None,
     answer_format: Literal["text", "json"] = "text",
     require_answer=False,
+    output_roots=None,
 ):
+    roots = list(output_roots) if output_roots is not None else ["/app/output", "/workspace-share", "/work"]
+    if not roots or any(
+        not Path(root).is_absolute() or Path(root).resolve() == Path("/")
+        for root in roots
+    ):
+        raise ValueError("output_roots must contain non-root absolute directories")
+    if log_dir is not None:
+        roots.append(str(Path(log_dir) / "code-workspaces"))
+
     async def finish(params):
         for name in params.paths:
             p = Path(name)
@@ -56,12 +66,7 @@ def build_finish_tool(
                 not p.is_absolute()
                 or not any(
                     p.resolve().is_relative_to(Path(root).resolve())
-                    for root in ["/app/output", "/workspace-share", "/work"]
-                    + (
-                        [str(Path(log_dir) / "code-workspaces")]
-                        if log_dir is not None
-                        else []
-                    )
+                    for root in roots
                 )
                 or not p.is_file()
             ):

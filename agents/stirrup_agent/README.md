@@ -19,3 +19,5 @@ Caching is disabled by default. Only explicitly safe reads should be opted in; m
 Temperature is optional; context_summarization_cutoff defaults to 0.75. Final answers and operational reasons are separate; answer_path/answer_format are opt-in task settings. Code workspaces persist under agent logs, while shared outputs use the task's explicit shared directory. No nested Docker backend is used.
 
 This PR contains adapter code and synthetic unit tests, not benchmark tasks, trajectories or model performance results. Attribution and license terms in the project and dependencies continue to apply.
+
+For customer output directories, configure `--ak 'output_roots=["/customer/deliverables"]'`. This replaces the default reported-file roots (`/app/output`, `/workspace-share`, `/work`); retained code-workspace logs remain allowed. Roots must be non-root absolute directories. Reported files must exist and resolve inside a configured root; traversal and escaping symlinks are rejected. `answer_path` remains a separate explicit destination for direct answers. These checks do not replace the task verifier.

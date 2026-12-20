@@ -39,3 +39,14 @@ jobs:
           uv pip install --python .venv-wheel/bin/python dist/*.whl
           cd /tmp
           "$GITHUB_WORKSPACE/.venv-wheel/bin/python" -c "import servers.http, couchdb.loader; from importlib.util import find_spec; assert find_spec('torch') is None; assert find_spec('stirrup') is None"
+
+  scientific-server:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build scientific dependency base
+        run: docker build --pull --platform linux/arm64 -t assetopsbench/runtime:tsfm runtime/tsfm
+      - name: Build scientific server layer
+        run: docker build -f runtime/tsfm/Dockerfile.server -t assetopsbench/server:tsfm .
+      - name: Offline MCP server startup and tool discovery
+        run: docker run --rm --network none assetopsbench/server:tsfm python /srv/check_server.py
