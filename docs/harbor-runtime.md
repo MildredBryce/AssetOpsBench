@@ -56,7 +56,20 @@ transport = "streamable-http"
 url = "http://wo-mcp:8000/mcp"
 ```
 
-See the [79-tool reference](mcp-servers.md) for environment variables and read/write behavior. Keep credentials scoped to the services or agent that need them; do not bake dotenv files or host caches into images.
+See the [79-tool reference](mcp-servers.md) for environment variables and read/write behavior. Keep database credentials only in MCP services and a separate trusted verifier; never supply them to the agent; do not bake dotenv files or host caches into images.
+
+## Isolate the agent from CouchDB
+
+Use `runtime/isolation/compose.yaml` as the service-network boundary for task composition. It supplies no task, data or verifier. The agent joins only `agent`; CouchDB joins only the internal `database` network; MCP servers join both. CouchDB has no published port. Agent and MCP processes run without capabilities, privilege escalation or writable root filesystems; MCP IP forwarding is disabled. Only the exchange volume is shared with the agent, never database storage, credentials, host directories or the Docker socket.
+
+Provision a trial-scoped database member account before execution, with access only to the required domain databases. Supply separate bootstrap/admin credentials only to trusted setup; do not use them for MCP execution. The regression generates disposable credentials and empty databases, then verifies a synthetic write. For additional MCP servers, retain the same two-network placement and use their appropriate images and scoped accounts.
+
+```sh
+# Build the lightweight image first. Docker/Compose must be running.
+python3 scripts/check_mcp_isolation.py
+```
+
+This checks agent Python cannot connect by database hostname or known IP, has no database environment credentials or Docker socket, and can still perform real MCP reads/writes and exchange files both ways. It independently checks the persisted record and removes its containers/volumes. CI runs this gate. Arbitrary customer Compose files are not automatically secured: preserve this boundary and rerun the check for any deployment changes. Inference or external customer endpoints need a scoped Harbor allowlist/proxy; do not give the agent host networking or backend access. The older `src/couchdb/docker-compose.yaml` is a standalone developer database launcher, not this isolated task topology.
 
 ## Share files
 

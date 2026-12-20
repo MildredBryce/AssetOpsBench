@@ -32,6 +32,10 @@ jobs:
           .venv-harbor/bin/python -m pytest agents/stirrup_agent -q
       - name: Lightweight runtime build
         run: docker build --pull --platform linux/amd64 -f runtime/base/Dockerfile -t assetopsbench/runtime:ci .
+      - name: Agent database isolation and MCP exchange
+        env:
+          AOB_RUNTIME_IMAGE: assetopsbench/runtime:ci
+        run: python3 scripts/check_mcp_isolation.py
       - name: Clean wheel installation
         run: |
           uv build
