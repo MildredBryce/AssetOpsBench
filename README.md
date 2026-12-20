@@ -184,7 +184,7 @@ The portfolio below brings together AssetOpsBench and related work from its team
 | **DiagnosticIQ research leaderboard** | Maintenance-action recommendation and variant robustness; published tables rather than a verified standalone live service | [Paper and score definitions](https://arxiv.org/html/2605.08614v2#S5.SS1) |
 | **PHMForge research comparisons** | Framework/model configurations on PHM scenarios; the paper reports a public leaderboard | [Paper](https://arxiv.org/abs/2604.01532) · [Dataset release](https://huggingface.co/datasets/ibm-research/PHMForge) |
 | **CODS competition rankings** | Submitted systems evaluated in planning and execution tracks, including public and hidden evaluation | [Codabench competition](https://www.codabench.org/competitions/10206/) · [Results analysis](https://arxiv.org/abs/2605.08518) |
-| **Reproducible tutorial leaderboard** | Agent outputs evaluated against static scenario data in a guided workflow | [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) · [Task verification guide](docs/evaluation.md) |
+| **Reproducible tutorial leaderboard** | Agent outputs evaluated against static scenario data in a guided workflow | [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) · [Task verification guide](docs/harbor-runtime.md#task-verification) |
 
 Read scores alongside the dataset revision, model configuration, track, and scoring protocol. The [CODS retrospective](https://arxiv.org/abs/2605.08518) shows why: public scores and hidden execution scores had a correlation of −0.13 in its analyzed sample, and changing the scaling of one composite-score term would exchange the top two teams. A ranking is meaningful only with its measurement context.
 

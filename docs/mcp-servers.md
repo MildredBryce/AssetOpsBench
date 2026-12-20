@@ -2,7 +2,7 @@
 
 The six canonical servers expose **79 tools**: IoT 12, utilities 3, failure modes 2, work orders 15, TSFM 39 and vibration 8. The tables below follow the actual server registrations. An argument ending in `?` is optional; use MCP `tools/list` for complete schemas, defaults and descriptions.
 
-Harbor owns service lifecycle and MCP declarations. Use the [runtime guide](harbor-runtime.md) for installation, images and task composition, the [data guide](data.md) for shared storage, and the [verification guide](evaluation.md) for correctness checks. There is no central MCPHub/ToolUniverse registry.
+Harbor owns service lifecycle and MCP declarations. Use the [runtime guide](harbor-runtime.md) for installation, images and task composition, [file exchange](harbor-runtime.md#share-files) for shared storage, and [task verification](harbor-runtime.md#task-verification) for correctness checks. There is no central MCPHub/ToolUniverse registry.
 
 ## Start a server
 

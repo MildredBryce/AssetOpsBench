@@ -34,4 +34,4 @@ PYTHONPATH="$PWD" .venv-harbor/bin/harbor run \
   --jobs-dir /path/to/jobs
 ```
 
-The task owns network policy, shared mounts, data/resources, output paths and verification. Do not assume another server's local file pointer is readable unless the task explicitly shares or transfers it. See [data exchange](../../docs/data.md) and [task verification](../../docs/evaluation.md). Context/time guidance does not replace Harbor's task timeout configuration.
+The task owns network policy, shared mounts, data/resources, output paths and verification. Do not assume another server's local file pointer is readable unless the task explicitly shares or transfers it. See [data exchange](../../docs/harbor-runtime.md#share-files) and [task verification](../../docs/harbor-runtime.md#task-verification). Context/time guidance does not replace Harbor's task timeout configuration.

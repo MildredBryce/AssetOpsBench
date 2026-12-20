@@ -28,7 +28,7 @@ python scripts/check_task_data.py
 python scripts/check_runtime_release.py
 ```
 
-The last two inspect the staged diff by default; CI supplies explicit base/head revisions. Do not treat an unstaged working-tree check as evidence for what a commit contains. See [contributing](CONTRIBUTING.md) for runtime verification and [the data guide](docs/data.md) for credential scoping.
+The last two inspect the staged diff by default; CI supplies explicit base/head revisions. Do not treat an unstaged working-tree check as evidence for what a commit contains. See [contributing](CONTRIBUTING.md) for runtime verification and [the data guide](docs/harbor-runtime.md#share-files) for credential scoping.
 
 ## Findings and false positives
 
