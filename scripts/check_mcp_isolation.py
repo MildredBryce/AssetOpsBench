@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Docker regression for the public MCP boundary; generates disposable state only."""
+"""Docker boundary regression. --full adds all built-ins and a synthetic customer MCP."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -8,21 +9,35 @@ import subprocess
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-project = 'aob-isolation-' + uuid.uuid4().hex[:10]
-env = dict(os.environ, AOB_DB_PASSWORD=secrets.token_urlsafe(24),
-           AOB_DB_ADMIN_PASSWORD=secrets.token_urlsafe(24))
-compose = ['docker', 'compose', '-p', project, '-f', str(ROOT / 'runtime/isolation/compose.yaml')]
+FIXTURE = ROOT / 'runtime/isolation'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--full', action='store_true', help='Requires scientific and synthetic customer images')
+args = parser.parse_args()
+scopes = {'wo': ['workorder', 'failure_code']}
+if args.full:
+    scopes.update(iot=['asset', 'iot'], utilities=['catalog'], fmsr=['failure_mode'], vibration=['vibration'],
+                  tsfm=['model_catalog', 'feature_catalog', 'tsfm_runs', 'tsfm_plans', 'forecast_result'], customer=['customer_records'])
+accounts = {name: {'username': 'runtime' if name == 'wo' else name, 'password': secrets.token_urlsafe(24), 'databases': dbs}
+            for name, dbs in scopes.items()}
+env = dict(os.environ, AOB_DB_PASSWORD=accounts['wo']['password'], AOB_DB_ADMIN_PASSWORD=secrets.token_urlsafe(24))
+for name, account in accounts.items():
+    env['AOB_' + name.upper() + '_DB_PASSWORD'] = account['password']
+compose = ['docker', 'compose', '-p', 'aob-isolation-' + uuid.uuid4().hex[:10], '-f', str(FIXTURE / 'compose.yaml')]
+if args.full:
+    compose += ['-f', str(FIXTURE / 'compose.full.yaml')]
 
 
-def run(args, *, source=None):
-    return subprocess.check_output(args, input=source, text=True, env=env)
+def run(command, source=None):
+    return subprocess.check_output(command, input=source, text=True, env=env)
 
 
-def execute(service, source, user=None):
-    args = compose + ['exec', '-T']
-    if user:
-        args += ['--user', user]
-    return run(args + [service, 'python', '-'], source=source)
+def execute(service, source):
+    try:
+        return run(compose + ['exec', '-T', service, 'python', '-'], source)
+    except subprocess.CalledProcessError as error:
+        if service == 'main':
+            print(error.output, flush=True)
+        raise
 
 
 try:
@@ -30,75 +45,53 @@ try:
     services = config['services']
     assert set(services['main']['networks']) == {'agent'}
     assert set(services['couchdb']['networks']) == {'database'}
-    assert set(services['wo-mcp']['networks']) == {'agent', 'database'}
+    for name in scopes:
+        service = services[name + '-mcp']
+        assert set(service['networks']) == {'agent', 'database'}
+        assert service['cap_drop'] == ['ALL'] and not service.get('cap_add')
+        assert service['sysctls']['net.ipv4.ip_forward'] == '0'
+        assert service['sysctls']['net.ipv6.conf.all.forwarding'] == '0'
+        assert service['environment']['COUCHDB_PASSWORD'] == accounts[name]['password']
     for service in services.values():
         assert not service.get('ports') and not service.get('privileged')
         assert service.get('network_mode') != 'host'
-    assert not services['main'].get('environment')
-    assert services['main']['user'] == '1001:1001'
-    assert services['main']['cap_drop'] == ['ALL']
-    assert not services['main'].get('cap_add')
-    assert [v['source'] for v in services['main']['volumes']] == ['exchange']
+    main = services['main']
+    assert not main.get('environment') and main['user'] == '1001:1001'
+    assert main['cap_drop'] == ['ALL'] and not main.get('cap_add')
+    assert [v['source'] for v in main['volumes']] == ['exchange']
     assert all(n['internal'] for n in config['networks'].values())
-    print(run(compose + ['up', '-d', '--wait', '--wait-timeout', '120']), flush=True)
-    # Reinitializing an already-owned exchange volume must also be safe.
+    run(compose + ['up', '-d', '--wait', '--wait-timeout', '120', 'main', 'couchdb', 'workspace-init'])
     run(compose + ['run', '--rm', '--no-deps', 'workspace-init'])
-    # Trusted bootstrap only: no seed files, host caches, or benchmark data.
-    bootstrap = '''import os,requests
-from pathlib import Path
-admin = ADMIN_PASSWORD
-session=requests.Session();session.auth=('admin',admin)
-base='http://couchdb:5984'
-for db in ('_users','_replicator','_global_changes','workorder','failure_code'):
- r=session.put(base+'/'+db);assert r.status_code in (201,202,412),r.status_code
-r=session.put(base+'/_users/org.couchdb.user:runtime',json={'name':'runtime','password':os.environ['COUCHDB_PASSWORD'],'roles':['runtime'],'type':'user'});r.raise_for_status()
-for db in ('workorder','failure_code'):
- r=session.put(base+'/'+db+'/_security',json={'admins':{'names':['admin'],'roles':[]},'members':{'names':['runtime'],'roles':[]}});r.raise_for_status()
-'''.replace('ADMIN_PASSWORD', repr(env['AOB_DB_ADMIN_PASSWORD']))
-    execute('wo-mcp', bootstrap)
-    db_id = run(compose + ['ps', '-q', 'couchdb']).strip()
-    info = json.loads(run(['docker', 'inspect', db_id]))[0]
+    # Provision before importing server modules that establish database connections.
+    bootstrap = 'ACCOUNTS = ' + repr(accounts) + '\nADMIN_PASSWORD = ' + repr(env['AOB_DB_ADMIN_PASSWORD']) + '\n'
+    bootstrap += (FIXTURE / 'bootstrap.py').read_text()
+    print(run(compose + ['run', '--rm', '--no-deps', '-T', 'wo-mcp', 'python', '-'], bootstrap), flush=True)
+    run(compose + ['up', '-d', '--wait', '--wait-timeout', '180'])
+    info = json.loads(run(['docker', 'inspect', run(compose + ['ps', '-q', 'couchdb']).strip()]))[0]
     assert not info['HostConfig'].get('PortBindings')
     addresses = [v['IPAddress'] for v in info['NetworkSettings']['Networks'].values()]
-    probe = '''import asyncio,json,os,socket
-from pathlib import Path
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
-assert not any('COUCHDB' in k or k.startswith('AOB_DB_') for k in os.environ)
-assert not Path('/var/run/docker.sock').exists()
-for host in HOSTS:
- try:
-  with socket.create_connection((host,5984),timeout=2): pass
- except OSError: continue
- raise AssertionError('Agent reached CouchDB: '+host)
-async def main():
- async with streamablehttp_client('http://wo-mcp:8000/mcp') as (reader,writer,_):
-  async with ClientSession(reader,writer) as session:
-   await session.initialize()
-   async def call(name,args):
-    result=await session.call_tool(name,args)
-    assert not result.isError,result
-    value=result.structuredContent
-    if value is None: value=json.loads(result.content[0].text)
-    if isinstance(value,dict) and set(value)=={'result'}: value=value['result']
-    assert isinstance(value,dict) and not value.get('error'),value
-    return value
-   await call('generate_work_order',{'wonum':'BOUNDARY-CHECK','site_id':'TEST','asset_num':'TEST','description':'Disposable runtime check'})
-   result=await call('get_workorder',{'wonum':'BOUNDARY-CHECK','site_id':'TEST'})
-   assert result['work_order']['description']=='Disposable runtime check',result
-   Path('/workspace-share/agent-output').write_text('agent-to-server')
-   assert Path('/workspace-share/server-output').read_text()=='server-to-agent'
-asyncio.run(main())
-print('PASS: agent Python blocked by hostname and IP; MCP write/read and server-to-agent files work')
-'''.replace('HOSTS', repr(['couchdb', '127.0.0.1', 'host.docker.internal'] + addresses))
-    execute('wo-mcp', "from pathlib import Path; Path('/workspace-share/server-output').write_text('server-to-agent')")
-    print(execute('main', probe), flush=True)
-    print(execute('wo-mcp', '''import os,requests
+    assert addresses and all(addresses)
+    hosts = ['couchdb', '127.0.0.1', 'host.docker.internal'] + addresses
+    execute('main', "from pathlib import Path; Path('/workspace-share/agent-output').write_text('agent-to-server')")
+    # Verify bidirectional volume exchange and least-privilege credentials in every MCP container.
+    for name, account in accounts.items():
+        forbidden = [db for owner, dbs in scopes.items() if owner != name for db in dbs] + ['isolation_control']
+        source = f'''import os,requests
 from pathlib import Path
 assert Path('/workspace-share/agent-output').read_text()=='agent-to-server'
-r=requests.get('http://couchdb:5984/workorder/_all_docs',params={'include_docs':'true'},auth=('runtime',os.environ['COUCHDB_PASSWORD']));r.raise_for_status()
-assert any(x.get('doc',{}).get('wonum')=='BOUNDARY-CHECK' for x in r.json()['rows'])
-print('PASS: persisted write independently verified; agent-to-server file works')
-'''), flush=True)
+Path('/workspace-share/{name}-output').write_text('{name}-to-agent')
+base=os.environ['COUCHDB_URL'];auth=(os.environ['COUCHDB_USERNAME'],os.environ['COUCHDB_PASSWORD'])
+assert requests.get(base+'/{account['databases'][0]}/_all_docs',auth=auth,timeout=10).status_code==200
+for db in {forbidden!r}:
+ assert requests.get(base+'/'+db+'/_all_docs',auth=auth,timeout=10).status_code==403,db
+'''
+        if name in ('iot', 'utilities', 'vibration'):
+            source += f"assert requests.put(base+'/{account['databases'][0]}/must-not-write',json={{'value':1}},auth=auth,timeout=10).status_code==403\n"
+        execute(name + '-mcp', source)
+        print('PASS:', name, 'shared files both ways; own database allowed; all other domain databases denied', flush=True)
+    prefix = 'SERVERS = ' + repr(list(scopes)) + '\nHOSTS = ' + repr(hosts) + '\n'
+    print(execute('main', prefix + (FIXTURE / 'probe.py').read_text()), flush=True)
+    inspect = 'ACCOUNTS = ' + repr(accounts) + '\nADMIN_PASSWORD = ' + repr(env['AOB_DB_ADMIN_PASSWORD']) + '\n'
+    print(execute('wo-mcp', inspect + (FIXTURE / 'verify.py').read_text()), flush=True)
 finally:
     subprocess.run(compose + ['down', '-v', '--remove-orphans'], env=env, check=True)

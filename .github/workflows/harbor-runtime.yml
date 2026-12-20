@@ -54,6 +54,11 @@ jobs:
         run: docker build -f runtime/tsfm/Dockerfile.server -t assetopsbench/server:tsfm .
       - name: Offline MCP server startup and tool discovery
         run: docker run --rm --network none assetopsbench/server:tsfm python /srv/check_server.py
+      - name: Full MCP isolation, scoped writes and customer file handoff
+        run: |
+          docker build -f runtime/base/Dockerfile -t assetopsbench/runtime:base .
+          docker build -f runtime/isolation/Dockerfile.customer -t assetopsbench/isolation-customer:check .
+          python3 scripts/check_mcp_isolation.py --full
       - name: Offline scientific and planner regressions
         run: |
           docker build -f runtime/tsfm/Dockerfile.tests -t assetopsbench/runtime:scientific-tests runtime/tsfm
