@@ -5,7 +5,7 @@ services:
     network_mode: none
     user: "0:0"
     cap_drop: [ALL]
-    cap_add: [CHOWN]
+    cap_add: [CHOWN, FOWNER]
     security_opt: ["no-new-privileges:true"]
     read_only: true
     command: ["python", "-c", "import os; os.chmod('/workspace-share', 0o770); os.chown('/workspace-share', 1001, 1001)"]

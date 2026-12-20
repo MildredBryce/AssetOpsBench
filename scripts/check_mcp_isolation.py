@@ -41,6 +41,8 @@ try:
     assert [v['source'] for v in services['main']['volumes']] == ['exchange']
     assert all(n['internal'] for n in config['networks'].values())
     print(run(compose + ['up', '-d', '--wait', '--wait-timeout', '120']), flush=True)
+    # Reinitializing an already-owned exchange volume must also be safe.
+    run(compose + ['run', '--rm', '--no-deps', 'workspace-init'])
     # Trusted bootstrap only: no seed files, host caches, or benchmark data.
     bootstrap = '''import os,requests
 from pathlib import Path
