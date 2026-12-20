@@ -10,7 +10,7 @@ docker build -t assetopsbench/agent:stirrup agents/stirrup_agent
 LITELLM_LOCAL_MODEL_COST_MAP=True .venv-harbor/bin/python -m pytest agents/stirrup_agent -q
 ```
 
-Build the scientific base image first, as shown in the root README. Configure your task's main environment to use the agent image, provide a writable `/work`, and choose its output/artifact paths. Run `agents.stirrup_agent.adapter:StirrupAgent` as the Harbor custom agent; explicitly configure model connection, context_window_tokens, shell_timeout_sec and time_budget_sec. `code_enabled=false` disables code access. Task instructions and verifiers remain task-owned.
+Build the scientific base image first, as shown in the [Harbor setup guide](../../docs/harbor-runtime.md). Configure your task's main environment to use the agent image, provide a writable `/work`, and choose its output/artifact paths. Run `agents.stirrup_agent.adapter:StirrupAgent` as the Harbor custom agent; explicitly configure model connection, context_window_tokens, shell_timeout_sec and time_budget_sec. `code_enabled=false` disables code access. Task instructions and verifiers remain task-owned.
 
 MCP responses above 100 KiB are saved losslessly under `/workspace-share/mcp_results` by default. The model receives a compact path/checksum handle. Provide writable storage, shared mounts where needed and Harbor artifact collection, or configure `mcp_artifact_dir`. Failed persistence stops the call rather than returning the full payload inline. `read_mcp_artifact` supplies bounded, integrity-checked previews. Explicit code/preview output still reaches the model; this is not a total token-budget guarantee.
 
@@ -21,3 +21,17 @@ Temperature is optional; context_summarization_cutoff defaults to 0.75. Final an
 This PR contains adapter code and synthetic unit tests, not benchmark tasks, trajectories or model performance results. Attribution and license terms in the project and dependencies continue to apply.
 
 For customer output directories, configure `--ak 'output_roots=["/customer/deliverables"]'`. This replaces the default reported-file roots (`/app/output`, `/workspace-share`, `/work`); retained code-workspace logs remain allowed. Roots must be non-root absolute directories. Reported files must exist and resolve inside a configured root; traversal and escaping symlinks are rejected. `answer_path` remains a separate explicit destination for direct answers. These checks do not replace the task verifier.
+
+## Run with Harbor
+
+From the repository root, use a task whose main environment includes the agent image and required writable paths. Replace the task, model and budget values with your run configuration; supply credentials through Harbor's scoped agent configuration.
+
+```sh
+PYTHONPATH="$PWD" .venv-harbor/bin/harbor run \
+  -p /path/to/task -a agents.stirrup_agent.adapter:StirrupAgent \
+  -m 'provider/model' --ak context_window_tokens=100000 \
+  --ak shell_timeout_sec=60 --ak time_budget_sec=180 \
+  --jobs-dir /path/to/jobs
+```
+
+The task owns network policy, shared mounts, data/resources, output paths and verification. Do not assume another server's local file pointer is readable unless the task explicitly shares or transfers it. See [data exchange](../../docs/data.md) and [task verification](../../docs/evaluation.md). Context/time guidance does not replace Harbor's task timeout configuration.

@@ -6,8 +6,6 @@ Run the following commands from the repository root. Prerequisites: Python 3.12+
 
 ## Install
 
-Use Python 3.12+, uv, Docker and Docker Compose:
-
 ```sh
 uv sync --locked --python 3.12
 uv venv .venv-harbor --python 3.12
@@ -37,6 +35,17 @@ Harbor 0.25.0/schema 1.4 is the compatibility target. Task owners supply their o
 
 The built-in HTTP launcher serves IoT, utilities, work orders, failure-mode/sensor relations, vibration or TSFM. Run `uv run aob-mcp-server --help` for options. For Compose access, pass the matching `--allowed-host` value to the server launcher. Configure task-owned database connections and explicitly mount shared storage and resources. Customer MCP servers use normal Harbor MCP declarations and Compose services; they do not register with this launcher or need CouchDB.
 
+Declare each task service through Harbor rather than an AssetOpsBench registry. For example, an existing task may declare its separately configured WO service in `task.toml`:
+
+```toml
+[[environment.mcp_servers]]
+name = "wo"
+transport = "streamable-http"
+url = "http://wo-mcp:8000/mcp"
+```
+
+The task's Compose service must actually launch that server, expose the matching internal port and configure its database/readiness policy. Customer services can use a different implementation, image or backend. No customer task package is created by this guide.
+
 If tools exchange files, explicitly mount the same trial-local directory at the same path in participating containers. Remote servers need explicit artifact transfer: their file paths are not automatically local paths. Give each trial isolated mutable state and scope credentials to the service or agent needing them.
 
 The [optional Stirrup adapter](../agents/stirrup_agent/README.md) executes code inside the main task container and spills large MCP responses to durable files before model input. Other Harbor agents retain their own output policies.
@@ -47,7 +56,14 @@ The [optional Stirrup adapter](../agents/stirrup_agent/README.md) executes code 
 uv run pytest src/servers/wo/tests src/servers/iot/tests src/servers/utilities/tests src/servers/fmsr/tests src/servers/vibration/tests src/couchdb/tests -q -k 'not integration'
 ```
 
-Scientific tests require the scientific dependencies or test image. See the [CI workflow](../.github/workflows/harbor-runtime.yml) for adapter and clean-wheel checks. Live database tests need a configured disposable service. No real-model performance, customer authentication or remote CI execution is certified by local unit tests.
+For offline scientific/planner tests, first build the scientific dependency base above, then:
+
+```sh
+docker build -f runtime/tsfm/Dockerfile.tests -t assetopsbench/runtime:scientific-tests runtime/tsfm
+docker run --rm --network none -v "$PWD:/work" -w /work -e PYTHONPATH=/work/src:/work assetopsbench/runtime:scientific-tests pytest src/servers/tsfm/tests tests -q -k 'not integration'
+```
+
+Adapter tests use the separate environment documented in the [adapter guide](../agents/stirrup_agent/README.md). See the [CI workflow](../.github/workflows/harbor-runtime.yml) for the maintained packaging and server-startup gates. Live database tests need a configured disposable service. No real-model performance, customer authentication or remote CI execution is certified by local unit tests.
 
 Historical reports, notebooks and existing public examples remain at their original paths; they describe earlier interfaces and are not newly certified clients.
 
@@ -55,4 +71,4 @@ Historical reports, notebooks and existing public examples remain at their origi
 
 This version replaces the legacy agent, provider-router, benchmark and evaluation runners. Use Harbor agents or the optional native adapter, and task-owned verifiers. Earlier launch commands are not available on current main. Historical reports, notebooks and publication-specific implementations remain references for their original versions; do not compare results across different task/resource/scoring contracts without checking equivalence.
 
-Return to the [project overview](../README.md) or read the [contributor instructions](../INSTRUCTIONS.md).
+See the [documentation index](README.md), [MCP tool reference](mcp-servers.md), [data guide](data.md) and [verification guide](evaluation.md). Return to the [project overview](../README.md) or read the [contributor instructions](../INSTRUCTIONS.md).

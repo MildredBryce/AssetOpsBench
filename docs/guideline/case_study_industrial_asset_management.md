@@ -1,3 +1,5 @@
+> Historical public design reference: examples, task formats and scoring proposals below belong to their original release. For current execution and verification, use the [Harbor guide](../harbor-runtime.md) and [task verification guide](../evaluation.md); this page does not configure the current runtime.
+
 # Industrial Asset Management: Utterance Design Case Study (Coming from AssetOpsBench)
 
 ## Overview

@@ -71,7 +71,7 @@ cd AssetOpsBench
 uv sync --locked --python 3.12
 ```
 
-Continue with the [Harbor runtime setup guide](docs/harbor-runtime.md) to install the pinned Harbor CLI, build server images, configure MCP services and run a task. The [contributor instructions](INSTRUCTIONS.md) describe the code and data boundaries. Tasks, datasets and model resources are supplied separately; legacy runner commands are replaced by Harbor.
+Continue with the [Harbor runtime setup guide](docs/harbor-runtime.md) to install the pinned Harbor CLI, build server images, configure MCP services and run a task. The [documentation index](docs/README.md) links the current guides, and the [contributor instructions](INSTRUCTIONS.md) describe the code and data boundaries. Tasks, datasets and model resources are supplied separately; legacy runner commands are replaced by Harbor.
 
 You can also explore the [Hugging Face playground](https://huggingface.co/spaces/ibm-research/AssetOps-Bench) or the [Colab notebook](https://colab.research.google.com/github/IBM/AssetOpsBench/blob/main-0.x/notebook/LLM_Agent.ipynb). These public resources retain their own runtime and release scope.
 
@@ -184,7 +184,7 @@ The portfolio below brings together AssetOpsBench and related work from its team
 | **DiagnosticIQ research leaderboard** | Maintenance-action recommendation and variant robustness; published tables rather than a verified standalone live service | [Paper and score definitions](https://arxiv.org/html/2605.08614v2#S5.SS1) |
 | **PHMForge research comparisons** | Framework/model configurations on PHM scenarios; the paper reports a public leaderboard | [Paper](https://arxiv.org/abs/2604.01532) · [Dataset release](https://huggingface.co/datasets/ibm-research/PHMForge) |
 | **CODS competition rankings** | Submitted systems evaluated in planning and execution tracks, including public and hidden evaluation | [Codabench competition](https://www.codabench.org/competitions/10206/) · [Results analysis](https://arxiv.org/abs/2605.08518) |
-| **Reproducible tutorial leaderboard** | Agent outputs evaluated against static scenario data in a guided workflow | [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) · [Evaluation documentation](docs/static-json-evaluation.md) |
+| **Reproducible tutorial leaderboard** | Agent outputs evaluated against static scenario data in a guided workflow | [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) · [Task verification guide](docs/evaluation.md) |
 
 Read scores alongside the dataset revision, model configuration, track, and scoring protocol. The [CODS retrospective](https://arxiv.org/abs/2605.08518) shows why: public scores and hidden execution scores had a correlation of −0.13 in its analyzed sample, and changing the scaling of one composite-score term would exchange the top two teams. A ranking is meaningful only with its measurement context.
 

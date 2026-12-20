@@ -1,6 +1,6 @@
 # Contributing
 
-Read README.md and INSTRUCTIONS.md for the current Harbor runtime workflow. Use Python 3.12 and locked dependencies; keep scientific and optional-agent dependencies isolated.
+Read [README.md](README.md), the [documentation index](docs/README.md) and [INSTRUCTIONS.md](INSTRUCTIONS.md) for the current Harbor runtime workflow. Use Python 3.12 and locked dependencies; keep scientific and optional-agent dependencies isolated.
 
 Pull requests should explain the concrete behavior changed, relevant validation and remaining limitations. Preserve existing scenario/data files. Runtime changes must not include task banks, datasets, checkpoints, trajectory dumps, credentials or unpublished research.
 
