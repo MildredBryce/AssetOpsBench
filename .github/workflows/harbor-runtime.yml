@@ -31,7 +31,7 @@ jobs:
           uv pip install --python .venv-harbor/bin/python -r runtime/requirements-host.txt -r agents/stirrup_agent/requirements.txt pytest==9.0.2
           .venv-harbor/bin/python -m pytest agents/stirrup_agent -q
       - name: Lightweight runtime build
-        run: docker build -f runtime/base/Dockerfile -t assetopsbench/runtime:ci .
+        run: docker build --pull --platform linux/amd64 -f runtime/base/Dockerfile -t assetopsbench/runtime:ci .
       - name: Clean wheel installation
         run: |
           uv build
