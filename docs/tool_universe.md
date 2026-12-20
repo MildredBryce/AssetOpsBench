@@ -1,3 +1,5 @@
+> Runtime entrypoints and orchestration have moved to Harbor. See the [current README](../README.md). Legacy MCPHub commands are no longer supported; the existing reference below is retained for domain context.
+
 # Three-step contract (same as ToolUniverse)
 
 ```python

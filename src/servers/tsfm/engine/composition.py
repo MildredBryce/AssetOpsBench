@@ -204,7 +204,9 @@ def _save_checkpoint(fc, path: str) -> str:
             f"{type(fc).__name__} has none. A card can only point at weights via "
             f"params.model_path, so there is no card-loadable way to store this estimator."
         )
-    path = os.path.abspath(os.path.expanduser(path))
+    from ..io import refs
+
+    path = refs._path(str(path))  # confined to the data roots
     os.makedirs(path, exist_ok=True)
     model.save_pretrained(path)
     return path
@@ -317,7 +319,7 @@ def run_recipe(
             else 0.9
         )
         try:
-            pi = fc.predict_interval(coverage=cov).round(4).head(3)
+            pi = fc.predict_interval(coverage=cov).round(4)
             # sktime returns MultiIndex columns, so to_dict() would key by TUPLES - which json
             # cannot serialise, and every result here is written to a JSON file pointer.
             pi.columns = [
@@ -365,6 +367,8 @@ def run_recipe(
         "block_audit": block_audit,
         "per_member_score": per_member,
         "forecast_head": forecast[:5],
+        # the whole horizon, like the anomaly path's full `labels`: a time-to-alarm question needs every step
+        "forecast": forecast,
         "prediction_interval": intervals,
         "checkpoint_path": checkpoint_path,
         "parent_run_id": parent_run_id,
@@ -629,7 +633,12 @@ def _conformal_ad(
         raise ValueError("conformal AD needs an 'estimator' (a forecaster card)")
     card = spec
     if spec.get("model_id") and store is not None:
-        card = model_store_get(store, spec["model_id"]) or spec
+        card = model_store_get(store, spec["model_id"])
+        if not card:
+            raise ValueError(
+                f"model '{spec['model_id']}' not in catalog; discover valid ids with "
+                "find_models or list_models"
+            )
     merged = {
         **card,
         "params": {**(card.get("params") or {}), **(spec.get("params") or {})},
@@ -716,7 +725,12 @@ def run_anomaly(
         raise ValueError("anomaly recipe needs an 'estimator' (a detector card)")
     card = spec
     if spec.get("model_id") and store is not None:
-        card = model_store_get(store, spec["model_id"]) or spec
+        card = model_store_get(store, spec["model_id"])
+        if not card:
+            raise ValueError(
+                f"model '{spec['model_id']}' not in catalog; discover valid ids with "
+                "find_models(task_id='tsfm_anomaly_detection')"
+            )
     merged = {
         **card,
         "params": {**(card.get("params") or {}), **(spec.get("params") or {})},

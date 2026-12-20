@@ -1,3 +1,5 @@
+> Runtime entrypoints and orchestration have moved to Harbor. See the [current README](../README.md). Legacy MCPHub commands are no longer supported; the existing reference below is retained for domain context.
+
 # MCP Servers
 
 Six FastMCP servers — five domain servers (`iot`, `fmsr`, `wo`, `tsfm`, `vibration`) plus one shared utility server (`utilities`) — expose the AssetOpsBench domain logic. Each is a standalone stdio process spawned on-demand by clients (`plan-execute`, `claude-agent`, `openai-agent`, `deep-agent`, Claude Desktop). Backing services and credentials are listed per-server below.
