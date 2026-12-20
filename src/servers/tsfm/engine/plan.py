@@ -53,7 +53,22 @@ def _resolve_arg(v, outputs: Dict[str, dict]):
 
 def run_plan(store, plan: dict, *, asset_id: str = "asset", scenario_id: str = None) -> dict:
     """Execute a recipe DAG. Returns per-step outputs (file pointers + summaries) + a run id."""
-    steps = _toposort(plan["steps"])
+    steps = plan.get("steps")
+    if not isinstance(steps, list) or not steps:
+        raise ValueError("plan.steps must be a non-empty list")
+    supported_tasks = {"forecast", "anomaly", "evaluate"}
+    ids = set()
+    for step in steps:
+        if not isinstance(step, dict):
+            raise ValueError("each plan step must be an object")
+        step_id = step.get("id")
+        if not isinstance(step_id, str) or not step_id.strip() or step_id in ids:
+            raise ValueError("plan step ids must be non-empty unique strings")
+        ids.add(step_id)
+        if step.get("task") not in supported_tasks:
+            raise ValueError(f"unsupported plan task: {step.get('task')!r}")
+    # Reject unsupported steps before any earlier valid step can create files.
+    steps = _toposort(steps)
     outputs: Dict[str, dict] = {}
     plan_id = f"plan:{uuid.uuid4().hex[:10]}"
 
@@ -96,7 +111,7 @@ def run_plan(store, plan: dict, *, asset_id: str = "asset", scenario_id: str = N
             outputs[s["id"]] = {"ref": ref, "task": task, "summary": board["leaderboard"][:3]}
 
         else:
-            outputs[s["id"]] = {"ref": None, "task": task, "summary": {"error": f"unknown task {task}"}}
+            raise ValueError(f"unsupported plan task: {task!r}")
 
     rec = {"_id": plan_id, "plan_id": plan_id, "asset_id": asset_id, "scenario_id": scenario_id,
            "plan": plan, "outputs": {k: {"ref": v["ref"], "summary": v["summary"]} for k, v in outputs.items()},

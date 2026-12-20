@@ -14,6 +14,7 @@ warnings.filterwarnings("ignore")
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from ..io import refs
 from ..main import mcp
@@ -336,3 +337,38 @@ def test_anomaly_run_indexes_its_result():
                               "result_id": listed[0]["result_id"]})
     assert got["results_file"] == run["results_file"]
     assert "anomaly_count" in got["summary"]
+
+
+@pytest.mark.parametrize("steps", [[], None, {}, "not-a-list"])
+def test_run_plan_rejects_empty_or_malformed_steps(steps):
+    result = call("run_plan", {"plan_spec": {"steps": steps}})
+    assert "error" in result
+    assert "non-empty list" in result["error"]
+
+
+def test_run_plan_rejects_unknown_later_step_before_execution(monkeypatch):
+    from ..engine import plan as plan_engine
+    from .. import main as main_module
+    from ..config import PLANS_COLLECTION
+
+    reads = []
+    def must_not_read(*args, **kwargs):
+        reads.append(args)
+        raise AssertionError("invalid plans must not execute earlier steps")
+    monkeypatch.setattr(plan_engine.io_refs, "load_series", must_not_read)
+    before = main_module._STORE.find(PLANS_COLLECTION)
+    result = call("run_plan", {"plan_spec": {"steps": [
+        {"id": "first", "task": "forecast", "args": {"data_ref": "unused.csv"}},
+        {"id": "invalid", "task": "unsupported-step", "dep": ["first"]},
+    ]}})
+    assert "unsupported plan task" in result["error"]
+    assert reads == []
+    assert main_module._STORE.find(PLANS_COLLECTION) == before
+
+
+def test_run_plan_rejects_duplicate_step_ids():
+    result = call("run_plan", {"plan_spec": {"steps": [
+        {"id": "same", "task": "forecast"},
+        {"id": "same", "task": "forecast"},
+    ]}})
+    assert "unique" in result["error"]

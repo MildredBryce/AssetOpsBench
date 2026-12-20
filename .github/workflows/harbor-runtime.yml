@@ -50,3 +50,7 @@ jobs:
         run: docker build -f runtime/tsfm/Dockerfile.server -t assetopsbench/server:tsfm .
       - name: Offline MCP server startup and tool discovery
         run: docker run --rm --network none assetopsbench/server:tsfm python /srv/check_server.py
+      - name: Offline scientific and planner regressions
+        run: |
+          docker build -f runtime/tsfm/Dockerfile.tests -t assetopsbench/runtime:scientific-tests runtime/tsfm
+          docker run --rm --network none -v "$PWD:/work" -w /work -e PYTHONPATH=/work/src:/work assetopsbench/runtime:scientific-tests pytest src/servers/tsfm/tests tests -q -k 'not integration'

@@ -1839,8 +1839,9 @@ def run_plan(
     """Execute a plan: a DAG of recipes chained by file pointers.
 
     Each step's output file pointer can feed the next step's input, so a multi-stage workflow
-    (for example clean -> extract -> forecast) runs as one call. Individual steps are recorded
-    like any other run.
+    runs as one call. Each step's outcome and output pointer are recorded in the persisted
+    plan; standalone recipe calls create separate run records. Supported step tasks are
+    forecast, anomaly and evaluate.
 
     Args:
         plan_spec: The plan definition: the ordered steps and how their file pointers
