@@ -7,10 +7,10 @@ Harbor owns service lifecycle and MCP declarations. Use the [runtime guide](harb
 ## Start a server
 
 ```sh
-uv run aob-mcp-server --server wo --host 0.0.0.0 --port 8000 --allowed-host wo-mcp:8000
+uv run aob-mcp-server --server wo
 ```
 
-This serves streamable HTTP at `/mcp`. Match `--allowed-host` to the task service's DNS name and port; localhost addresses are allowed by default. Existing `<server>-mcp-server` entrypoints remain stdio interfaces for compatible clients. They are not legacy agent runners.
+This serves streamable HTTP at `http://127.0.0.1:8000/mcp`. The launcher has no client authentication. Anyone who can reach it can invoke its tools, including enabled writes. Keep the loopback default for local use. See the [isolated Compose setup](harbor-runtime.md#isolate-the-agent-from-couchdb) for cross-container access. Existing `<server>-mcp-server` entrypoints remain stdio interfaces for compatible clients.
 
 ## Connections and state
 

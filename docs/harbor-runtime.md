@@ -41,7 +41,7 @@ Lightweight Linux/amd64 and scientific Linux/arm64 CPU builds are validated. Sci
 
 This was the all-server validation layout, not an automatically started global database. Task Compose configuration supplies CouchDB and the MCP services; images do not start or seed CouchDB. Seed once into disposable trial state, wait for database readiness, then start the MCP servers. Do not reseed when launching a client or verifier. Keep different trials isolated: use separate instances, or explicitly provision and route every database safely. Customer MCP servers can use other backends.
 
-Configure the service to launch the relevant server, for example:
+The HTTP launcher binds to `127.0.0.1` by default. Within an isolated Compose network, bind the service to all container interfaces so peers can reach it. Keep the port unpublished. The `--allowed-host` option checks the HTTP Host header for DNS rebinding protection. The launcher does not authenticate clients. Use an authenticated gateway for remote access.
 
 ```sh
 python -m servers.http --server wo --host 0.0.0.0 --port 8000 --allowed-host wo-mcp:8000

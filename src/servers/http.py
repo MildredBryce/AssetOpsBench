@@ -13,7 +13,12 @@ SERVERS = ("iot", "utilities", "fmsr", "wo", "tsfm", "vibration")
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--server", choices=SERVERS, required=True)
-    parser.add_argument("--host", default="0.0.0.0")
+    # Host-header checks prevent DNS rebinding. They cannot authenticate callers.
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind address (default 127.0.0.1). Use 0.0.0.0 only on an isolated network.",
+    )
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--allowed-host", action="append", default=[])
     args = parser.parse_args()
