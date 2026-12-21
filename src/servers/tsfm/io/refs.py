@@ -1,10 +1,8 @@
-"""refs.py: file-pointer data I/O (IoT data is passed by reference, not inline).
+"""Read local series files and write TSFM results.
 
-IoT sensor data and every step output are file pointers (a path, file:// or s3:// URI to a
-CSV/Parquet), exactly like HuggingGPT chains tasks via resource files. The MCP tools carry small
-JSON (a data_ref), never the array; this layer loads a ref into the sktime-native container
-(pd.Series univariate / pd.DataFrame multivariate) and writes step outputs back to new file
-pointers so downstream steps can consume them.
+Input paths and file:// URIs must resolve under an allowed data root.
+Materialize paginated IoT observations as a file before calling these helpers.
+Outputs are CSV or JSON files under TSFM_WORKDIR.
 """
 
 from __future__ import annotations
@@ -23,10 +21,7 @@ WORKDIR = os.environ.get("TSFM_WORKDIR", "/tmp/tsfm_work")
 
 
 def _data_roots() -> List[str]:
-    """Directories a file pointer may resolve into: this server's WORKDIR, the system temp dir
-    and /tmp (code_exec workspaces, other servers' outputs), the Harbor shared workspace, and
-    artifacts/output (where agents save fine-tuned checkpoints via recipe save_to).
-    TSFM_DATA_ROOTS (os.pathsep-separated) replaces the default."""
+    """A nonempty TSFM_DATA_ROOTS replaces the defaults below (split on os.pathsep)."""
     env = os.environ.get("TSFM_DATA_ROOTS")
     roots = env.split(os.pathsep) if env else [
         WORKDIR, tempfile.gettempdir(), "/tmp", "/workspace-share",
@@ -35,12 +30,7 @@ def _data_roots() -> List[str]:
 
 
 def _path(ref: str) -> str:
-    """Resolve a file pointer, confined to the data roots.
-
-    Unconfined, every dataset_path read any file the server could open, e.g.
-    /proc/self/environ (the CouchDB password). realpath() follows symlinks, so a link
-    planted in a workspace cannot escape; URLs (http://, s3://) are refused.
-    """
+    """Resolve symlinks before checking that the local path is inside a data root."""
     if "://" in ref and not ref.startswith("file://"):
         raise ValueError("only local file pointers are supported")
     p = os.path.realpath(ref[7:] if ref.startswith("file://") else ref)
@@ -138,7 +128,7 @@ def write_json(obj: dict, *, name: str = "result") -> str:
 def materialize_iot(
     series, *, asset_id: str = "asset", value_cols=None, freq: str = "h"
 ) -> str:
-    """Test helper: write an in-memory series/array to an IoT-style CSV file pointer."""
+    """Write a synthetic timestamped CSV for tests and return its local file URI."""
     _ensure_workdir()
     arr = np.asarray(series, float)
     if arr.ndim == 1:

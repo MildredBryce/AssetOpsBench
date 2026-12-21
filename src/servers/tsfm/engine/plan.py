@@ -1,15 +1,12 @@
-"""plan.py — the recipe DAG (HuggingGPT task-list, on sktime, with file-pointer resources).
+"""Execute a TSFM recipe plan in dependency order.
 
-A PLAN is HuggingGPT's task list:
-  [{"id": "s1", "task": "forecast", "dep": [], "args": {"data_ref": "file://iot.csv", ...},
-    "recipe": {...composition recipe...}},
-   {"id": "s2", "task": "evaluate", "dep": ["s1"], "args": {"pred": "@s1", "truth_ref": "..."}}]
+The plan is an object with a nonempty ``steps`` list. In a step's ``args``,
+``data_ref`` can name a local input file or use ``@step_id`` to read the output
+of a step listed in ``dep``. Forecast steps write CSV files. Anomaly and
+evaluation steps write JSON files. Evaluation accepts ``configs`` or builds
+a configuration from ``data_ref`` and the optional ``fh`` and ``sp`` arguments.
 
-- `args` carry **file pointers** (IoT data, `data_ref`) or **resource references** `@step_id`
-  that resolve to the output file pointer of a dependency step (HuggingGPT's `<resource>-id`).
-- The server topologically executes the DAG: load inputs from file pointers, run the step on
-  the sktime substrate, write each output to a NEW file pointer, and pass refs downstream.
-- Every step output and the run record are file pointers / CouchDB rows → state-exportable.
+The plan record stores output pointers and summaries in ``tsfm_plans``.
 """
 
 from __future__ import annotations
@@ -52,7 +49,7 @@ def _resolve_arg(v, outputs: Dict[str, dict]):
 
 
 def run_plan(store, plan: dict, *, asset_id: str = "asset", scenario_id: str = None) -> dict:
-    """Execute a recipe DAG. Returns per-step outputs (file pointers + summaries) + a run id."""
+    """Return the plan ID, ordered step IDs, output file references and summaries."""
     steps = plan.get("steps")
     if not isinstance(steps, list) or not steps:
         raise ValueError("plan.steps must be a non-empty list")

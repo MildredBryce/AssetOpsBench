@@ -11,7 +11,7 @@ The repository keeps secret scanning alongside its runtime/data release guards. 
 | `.secrets.baseline` | Existing reviewed detect-secrets baseline |
 | `.github/workflows/secret-scan.yml` | Public CI secret scans |
 | `scripts/check_env_templates.py` | Checks staged environment templates |
-| `scripts/check_task_data.py` | Checks staged data additions against the explicit allowlist |
+| `scripts/check_task_data.py` | Checks added data under `src/couchdb/`, `tasks/`, `examples/` and `runtime/` against `src/couchdb/.allowed_datafiles` |
 | `scripts/check_runtime_release.py` | Rejects task/data/research changes in this runtime-only release |
 
 The files are already at their repository paths; no copy/rename setup is needed. Use a development environment with the required tools and follow your organization's local-hook installation process. Where pre-commit is already configured:
@@ -28,7 +28,7 @@ python scripts/check_task_data.py
 python scripts/check_runtime_release.py
 ```
 
-The last two inspect the staged diff by default; CI supplies explicit base/head revisions. Do not treat an unstaged working-tree check as evidence for what a commit contains. See [contributing](CONTRIBUTING.md) for runtime verification and [the data guide](docs/harbor-runtime.md#share-files) for credential scoping.
+All three checks use the Git index by default. CI passes explicit base and head revisions to the data and release checks. An allowlisted file must still pass the separate runtime release check. See [runtime verification](docs/harbor-runtime.md#verify-the-runtime) for tests and [agent isolation](docs/harbor-runtime.md#isolate-the-agent-from-couchdb) for credential scoping.
 
 ## Findings and false positives
 

@@ -1,6 +1,6 @@
 # Run AssetOpsBench with Harbor
 
-Run commands from the repository root. Prerequisites: Python 3.12+, uv, Docker and Compose. Harbor 0.25.0/schema 1.4 owns task execution and verification; legacy runners are removed. Task packages, data and model checkpoints are supplied separately.
+Run commands from the repository root with uv, Python 3.12, Docker and Compose. The examples use Harbor 0.25.0 and task schema 1.4. Provide the Harbor task package, data and any model checkpoints separately.
 
 ## Install
 
@@ -10,7 +10,7 @@ uv venv .venv-harbor --python 3.12
 uv pip install --python .venv-harbor/bin/python -r runtime/requirements-host.txt
 ```
 
-The default package excludes Harbor, agent frameworks, Torch and Transformers. Use `uv sync --extra tsfm` only for host-side scientific development.
+The default package excludes Harbor, agent frameworks, Torch and Transformers. For host-side scientific development, use `uv sync --locked --extra tsfm --python 3.12` and include `--extra tsfm` in subsequent `uv run` commands.
 
 ## Build the images you need
 
@@ -39,7 +39,13 @@ Lightweight Linux/amd64 and scientific Linux/arm64 CPU builds are validated. Sci
 | Vibration | `vibration` |
 | TSFM | `model_catalog`, `feature_catalog`, `tsfm_runs`, `tsfm_plans`, task-specific result databases |
 
-This was the all-server validation layout, not an automatically started global database. Task Compose configuration supplies CouchDB and the MCP services; images do not start or seed CouchDB. Seed once into disposable trial state, wait for database readiness, then start the MCP servers. Do not reseed when launching a client or verifier. Keep different trials isolated: use separate instances, or explicitly provision and route every database safely. Customer MCP servers can use other backends.
+The task's Compose configuration supplies CouchDB and the MCP services. The runtime images exclude the sample manifests and data. Wait for CouchDB to become ready, provision the trial databases and seed them once before starting the MCP servers. Keep each trial's state isolated. Launching a client or verifier must not reseed it.
+
+The [standalone developer Compose file](../src/couchdb/docker-compose.yaml) publishes the database port and runs [the loader](../src/couchdb/init_data.py) at startup. Use it only with disposable local state. The loader recreates each database with input documents by default.
+
+- With no scenario ID, the loader uses `default/manifest.json` under `SCENARIOS_DATA_DIR` (by default `src/couchdb/scenarios_data`). Set `DEFAULT_MANIFEST` to override that file.
+- With an ID, the loader checks `scenario_<id>/manifest.json` and then the legacy `scenario_<id>.json`. An unknown ID fails before the load.
+- `--reset` and `--reset-only` drop **all non-system databases** unless restricted by `--managed-only`. Review `uv run python -m couchdb.init_data --help` before using these options.
 
 The HTTP launcher binds to `127.0.0.1` by default. Within an isolated Compose network, bind the service to all container interfaces so peers can reach it. Keep the port unpublished. The `--allowed-host` option checks the HTTP Host header for DNS rebinding protection. The launcher does not authenticate clients. Use an authenticated gateway for remote access.
 
@@ -78,13 +84,23 @@ python3 scripts/check_mcp_isolation.py --full
 
 The full check uses `compose.full.yaml` over the base topology, separate credentials per server and database-scoped accounts. IoT, utilities and vibration remain read-only; WO, FMSR, TSFM and customer writes are checked against stored state. Generated telemetry flows through IoT pagination, an agent-written CSV, a real offline TSFM forecast and a customer-written checksum receipt. Every MCP container also exchanges a file with the agent in both directions. The customer server is a minimal regression fixture with its own image and entrypoint, not a claim of compatibility with every customer deployment. No benchmark tasks or fixture datasets are bundled.
 
-This checks agent Python cannot connect by database hostname or known IP, has no database environment credentials or Docker socket, and can still perform real MCP reads/writes and exchange files both ways. It independently checks the persisted record and removes its containers/volumes. CI runs this gate. Arbitrary customer Compose files are not automatically secured: preserve this boundary and rerun the check for any deployment changes. Inference or external customer endpoints need a scoped Harbor allowlist/proxy; do not give the agent host networking or backend access. The older `src/couchdb/docker-compose.yaml` is a standalone developer database launcher, not this isolated task topology.
+This checks agent Python cannot connect by database hostname or known IP, has no database environment credentials or Docker socket, and can still perform real MCP reads/writes and exchange files both ways. It independently checks the persisted record and removes its containers/volumes. CI runs this gate. Arbitrary customer Compose files are not automatically secured: preserve this boundary and rerun the check for any deployment changes. Inference or external customer endpoints need a scoped Harbor allowlist/proxy; do not give the agent host networking or backend access.
 
 ## Share files
 
-CouchDB sharing does **not** share container filesystems. Mount the same trial-local volume at `/workspace-share` in the agent and participating servers. Use `/workspace-share/inputs` for inputs and `/workspace-share/results` for outputs; configure `TSFM_WORKDIR` and `TSFM_DATA_ROOTS`, permissions and artifact collection accordingly. Remote services need explicit file transfer.
+Mount the same trial-local volume at `/workspace-share` in the agent and participating servers. A shared CouchDB instance does not share files. The [full Compose example](../runtime/isolation/compose.full.yaml) sets the following environment variables on the TSFM service.
 
-Combine required IoT history pages before materializing a CSV. Check row counts/checksums and read actual result files. A `file://` pointer alone transfers no bytes. Persist records and collect outputs needed by verification; reacquire in-process vibration handles after restart. For custom deliverables and large-response spill, see the [optional Stirrup adapter](../agents/stirrup_agent/README.md).
+```yaml
+environment:
+  TSFM_WORKDIR: /workspace-share/results
+  TSFM_DATA_ROOTS: /workspace-share
+```
+
+1. Call IoT `history` without a cursor. While `has_more` is true, repeat the query with `cursor` set to `next_cursor`. Combine the `observations` in page order and write a CSV under `/workspace-share/inputs`.
+2. Pass the CSV path or its `file://` URI to TSFM as `dataset_path`. TSFM reads local files only. Transfer remote files into an allowed directory first.
+3. Collect the files and database records the verifier needs. Check row counts, checksums and file contents. Reacquire vibration handles after a server restart.
+
+See the [optional Stirrup adapter](../agents/stirrup_agent/README.md) for custom deliverables and large MCP responses.
 
 ## Run a task
 
@@ -96,9 +112,9 @@ The task supplies its instruction, environment, data/resources, reference soluti
 
 ## Task verification
 
-A reference solution should pass; missing output/no-op should fail. Verify requested values and scope independently. For writes, inspect persisted fields/state; for file handoff, inspect bytes and downstream consumption. Tool calls, finish text and path strings do not establish success. Keep expected answers outside the agent environment. Direct answers belong in `finish.answer`; `finish.reason` is operational metadata.
+Verify that a reference solution passes and a no-op fails. For writes, inspect the persisted fields. For file handoffs, check the contents and confirm the downstream service used them. Keep expected answers outside the agent environment. With Stirrup, read direct answers from `finish.answer`. The `finish.reason` field records why the agent stopped.
 
-Check both MCP protocol and domain errors. Separate infrastructure/configuration failures from valid executions that fail task criteria. Output paths, tolerances and accepted alternatives belong to the task, not a global score. No new benchmark or scoring policy is released here.
+Check both MCP protocol and domain errors. Distinguish infrastructure and configuration failures from valid executions that fail task criteria. Define output paths, tolerances and accepted alternatives in the task.
 
 ## Verify the runtime
 

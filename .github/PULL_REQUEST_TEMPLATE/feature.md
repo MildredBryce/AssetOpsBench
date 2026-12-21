@@ -10,7 +10,7 @@
 - Refs: #
 
 ## Testing & Validation
-- [ ] **Unit Tests**: relevant domain/adapter/scientific checks from [the Harbor guide](../../docs/harbor-runtime.md#verify) passed.
+- [ ] **Unit Tests**: relevant domain/adapter/scientific checks from [the Harbor guide](../../docs/harbor-runtime.md#verify-the-runtime) passed.
 - [ ] **Runtime Validation**: verified the changed execution/data path without adding a task bank, dataset or trajectory dump.
 - [ ] **Data Integrity**: Checked that no PII or sensitive industrial data is included.
 

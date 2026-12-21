@@ -5,9 +5,9 @@ forecasting or anomaly-detection recipes. In particular, `run_recipe` dispatches
 `recipe["task"] == "tsfm_anomaly_detection"` to the detector path and returns anomaly labels,
 counts, run records, and results-file pointers.
 
-Catalogs are CouchDB data loaded by src/couchdb/init_data.py; `MODEL_CATALOG_DBNAME` and
-`FEATURE_CATALOG_DBNAME` select the collections. Model cards are pointers to loadable models,
-never weights.
+Provision the CouchDB catalogs before startup. `MODEL_CATALOG_DBNAME` and
+`FEATURE_CATALOG_DBNAME` select the collections. Model cards store metadata
+and references to models. Weights are supplied separately.
 """
 
 from __future__ import annotations
@@ -93,15 +93,13 @@ mcp = FastMCP(
     ),
 )
 
-# The catalog is an ordinary AssetOpsBench CouchDB collection (MODEL_CATALOG_DBNAME, default
-# model_catalog), loaded by src/couchdb/init_data.py. The server reads it; it does not seed.
 _STORE = make_store()
 
 
 def _load_target(
     dataset_path: str, timestamp_column: Optional[str], target_columns: List[str]
 ):
-    """Resolve a file pointer to the (univariate) target series for forecasting."""
+    """Load the first requested target in file order for forecasting or anomaly detection."""
     obj = refs.load_series(
         dataset_path, time_col=timestamp_column, channels=target_columns
     )
@@ -118,7 +116,7 @@ def _check_recipe(recipe) -> Optional[str]:
 
 
 def _check_task(task_id: str) -> Optional[str]:
-    """Validate a task_id against the 8 standardized tasks; error lists the valid ids."""
+    """Validate a task ID against the task catalog."""
     if not (task_id or "").strip():
         return "task_id is required"
     if task_id not in task_spec.TASKS:
@@ -133,11 +131,10 @@ def _check_task(task_id: str) -> Optional[str]:
 
 @mcp.tool(title="List Tasks")
 def list_tasks() -> Union[TasksResult, ErrorResult]:
-    """List the standardized time-series tasks this server can run.
+    """List the task definitions used by the time-series catalog.
 
-    A discovery tool: it returns the canonical task definitions, including each task's
-    required inputs, output type, evaluation protocol, and supporting notes. The task ids it
-    returns are the values `find_models`, `list_models` and a recipe's `task` field expect.
+    Use the returned task IDs to filter `find_models` and `list_models`. Check
+    `recipe_template` for the subset supported by each recipe tool.
 
     Args:
         None
@@ -166,14 +163,13 @@ def profile_series(
 ) -> Union[ProfileResult, ErrorResult]:
     """Profile sensor history or telemetry behind a file pointer.
 
-    Reports measured evidence about the series - per-channel statistics, sampling cadence,
-    coverage, and where values shift - and assigns no labels.
+    Reports counts, missing values, the dominant period in samples, trend and
+    cross-channel correlation. Use `characterize_series` for phase boundaries.
 
     Args:
-        dataset_path: File pointer to the series. The evidence and data tools return one; a CSV
-            written under `/workspace-share/inputs/` is visible through the shared task
-            volume. Pass that same path or its `file://` URI; remote MCP servers require
-            explicit artifact transfer, not host-path translation.
+        dataset_path: Local path or `file://` URI visible to TSFM. For IoT history,
+            combine the requested pages in order and write a CSV under
+            `/workspace-share/inputs/` on the shared task volume.
         timestamp_column: Optional time column name.
         channels: Optional numeric signal columns; omitted means infer usable numeric columns.
 
@@ -207,15 +203,14 @@ def characterize_series(
     between groups, and returns each phase as an index span over the series. Assigns no fault
     label.
 
-    When no change point is found, `phases` contains a single span covering the whole series.
-    That is the absence of a detected transition, not a finding that the series is uniform, and
-    not a span to report as an anomalous segment.
+    Each `span` uses a zero-based start and an exclusive end. Spans shorter than four
+    samples are skipped. A single phase indicates no detected transition and does
+    not establish an anomaly.
 
     Args:
-        dataset_path: File pointer to the series. The evidence and data tools return one; a CSV
-            written under `/workspace-share/inputs/` is visible through the shared task
-            volume. Pass that same path or its `file://` URI; remote MCP servers require
-            explicit artifact transfer, not host-path translation.
+        dataset_path: Local path or `file://` URI visible to TSFM. For IoT history,
+            combine the requested pages in order and write a CSV under
+            `/workspace-share/inputs/` on the shared task volume.
         timestamp_column: Optional name of the time column.
         channels: Optional numeric signal columns.
         groups: Optional `{group_name: [channel_names]}` mapping.
@@ -259,15 +254,14 @@ def data_quality(
 ) -> Union[DataQualityResult, ErrorResult]:
     """Assess data quality for a sensor-history file and produce a cleaned file pointer.
 
-    Drops rows that fail this server's cleaning rules and reports per-channel missing-value
-    statistics.
+    Reports the percentage of missing values per CSV column, then removes rows
+    or columns until no missing values remain. Check the cleaned columns before reuse.
 
     Args:
-        dataset_path: File pointer to the series. The evidence and data tools return one; a CSV
-            written under `/workspace-share/inputs/` is visible through the shared task
-            volume. Pass that same path or its `file://` URI; remote MCP servers require
-            explicit artifact transfer, not host-path translation.
-        timestamp_column: Timestamp column name.
+        dataset_path: Local path or `file://` URI visible to TSFM. For IoT history,
+            combine the requested pages in order and write a CSV under
+            `/workspace-share/inputs/` on the shared task volume.
+        timestamp_column: This argument is unused. Cleaning treats all columns equally.
 
     Returns:
         DataQualityResult: Cleaned file, row counts, NaN stats, or ErrorResult.
@@ -326,20 +320,11 @@ def list_features(
     kind: Optional[str] = None,
     status: Optional[str] = "active",
 ) -> Union[FeaturesResult, ErrorResult]:
-    """List the feature catalog: named extractors that reduce a series window to scalar values, and
-    transforms that reshape a series.
+    """List feature cards for scalar extractors and series transforms.
 
-    The extractor catalog is broad - over two hundred cards - and spans several families:
-    distributional (`mean`, `std`, `var`, `skew`, `kurtosis`, `q05`..`q95`, `iqr`, `mad`);
-    waveform and vibration fault indicators (`rms`, `crest_factor`, `impulse_factor`,
-    `shape_factor`, `clearance_factor`, `form_factor`, `margin_factor`, `peak_to_peak`);
-    spectral (`spectral_entropy`, `spectral_centroid`, `spectral_flatness`, `spectral_rolloff`,
-    `dominant_freq`, `mean_psd`, `total_spectral_energy`, `zero_crossing_rate`); complexity and
-    autocorrelation (`approximate_entropy`, `perm_entropy`, `svd_entropy`, `hjorth_mobility`,
-    `hjorth_complexity`, `katz_fd`, `autocorr1`..`autocorr10`, `trend_strength`, `stability`,
-    `lumpiness`); and change or excursion counts (`mean_abs_change`, `longest_above_2std`,
-    `count_above_2std`, `flatline_fraction`, `num_peaks`, `num_zero_crossings`,
-    `outlier_segment_count`, `rate_of_change`).
+    Extractors reduce a series window to a value such as `mean`, `rms`, or
+    `spectral_entropy`. The catalog describes available features. The server
+    uses built-in implementations for extraction and does not run card code.
 
     Args:
         kind: Optional `transform` or `extractor` filter; omit for both.
@@ -371,18 +356,8 @@ def list_models(
 ) -> Union[ModelsResult, ErrorResult]:
     """List model cards in the catalog, optionally filtered by task / domain.
 
-    The catalog carries pretrained time-series foundation models alongside classical
-    baselines, detectors and clusterers. Forecasting holds the largest share and includes
-    IBM Granite (`granite-timeseries-ttm-r1`/`-r2` and the `ttm_*` context/horizon variants,
-    `granite-timeseries-patchtst`, `granite-timeseries-patchtsmixer`), Amazon Chronos
-    (`chronos-t5-tiny`..`-large`, `chronos-bolt-tiny`..`-base`), Google TimesFM
-    (`timesfm-1.0-200m`, `timesfm-2.0-500m-pytorch`, `timesfm-2.5-200m`), Salesforce Moirai
-    (`moirai-1.0-R`/`1.1-R`/`2.0-R` in small..large, plus `moirai-moe`), AutonLab MOMENT
-    (`MOMENT-1-small`..`-large`), Maple728 TimeMoE, Datadog Toto and NeoQuasar Kronos,
-    with `autoarima` and `naive_persistence` as classical baselines. Anomaly detection holds
-    `tspulse_ad` and `granite-timeseries-tspulse-r1`, the classical `hampel_ad`, `sublof` and
-    `pyod_iforest`, and the `akits_*` family. Clustering holds `tskmeans`, `tskmedoids`,
-    `tsdbscan`, `tskernelkmeans` and `ts_agglomerative`.
+    The available models depend on the catalog provisioned for this task.
+    Use `resolve_model` to check a card's estimator and dependencies before a run.
 
     Args:
         task_id: Optional known task id, e.g. `tsfm_forecasting`.
@@ -445,25 +420,20 @@ def find_models(
     domain: Optional[str] = None,
     top_k: int = 5,
 ) -> Union[ModelsResult, ErrorResult]:
-    """Filter the model catalog for a task and return a ranked shortlist.
+    """Return matching model cards in catalog order.
 
-    Returns at most `top_k` cards (default 5) - this is a SHORTLIST tool. To enumerate every
-    card for a task, or to map every model id to its params, use `list_models`, which applies
-    no `top_k` limit.
+    The first `top_k` matches are returned without scoring. Use `list_models` to
+    browse the catalog without the shortlist limit.
 
     For anomaly detection, use `task_id="tsfm_anomaly_detection"` and pass the selected
     `model_id` as the `run_recipe` estimator.
-
-    The pool it shortlists from carries pretrained foundation models (IBM Granite TTM and
-    TSPulse, Amazon Chronos, Google TimesFM, Salesforce Moirai, AutonLab MOMENT, TimeMoE,
-    Toto, Kronos) as well as classical baselines and detectors; `list_models` enumerates them.
 
     Cards lacking filtered fields are excluded from the shortlist.
 
     Args:
         task_id: Required known task id.
         min_context_length: Optional minimum `context_length`.
-        prediction_length: Optional required horizon.
+        prediction_length: Optional minimum prediction horizon.
         domain: Optional exact domain filter.
         top_k: Maximum cards to return; clamped to 1..50.
 
@@ -575,7 +545,7 @@ def describe_models(model_ids: List[str]) -> Union[DescribeModelsResult, ErrorRe
 
 @mcp.tool(title="Count Models")
 def count_models() -> Union[ModelCountResult, ErrorResult]:
-    """Count the models in the catalog.
+    """Count active models overall and by task.
 
     A quick catalog-size summary over active cards: the total, plus how many support each task (a
     card that lists several `task_ids` is counted under each). Read-only; takes no arguments.
@@ -915,12 +885,10 @@ def _unsatisfied_requirements(target) -> List[str]:
 
 @mcp.tool(title="Resolve Model")
 def resolve_model(model_id: str) -> Union[ResolveResult, ErrorResult]:
-    """Preflight a model card: check that it can actually be loaded.
+    """Check the estimator import and declared dependencies for a model card.
 
-    Read-only. Confirms the card exists, that its `sktime_class` is importable, and reports where
-    the weights come from (`params.model_path`, `hf_repo` or a checkpoint; none for classical
-    models, which fit from scratch). Does NOT download weights or fit. Run it before composing a
-    recipe to fail fast on a broken card.
+    Reports the configured weight source, if any. Does NOT download weights or fit.
+    A successful check does not verify that the weights are available.
 
     Args:
         model_id: Id of the card to check. Use `list_models` to discover valid ids.
@@ -1031,7 +999,7 @@ def hf_stats(
 
 @mcp.tool(title="Count Features")
 def count_features() -> Union[FeatureCountResult, ErrorResult]:
-    """Count the feature catalog cards by kind.
+    """Count active feature catalog cards by kind.
 
     A catalog-size summary over the extractor and transform cards. `list_features` and
     `search_features` return the cards themselves.
@@ -1106,28 +1074,19 @@ def extract_features(
 ) -> Union[ExtractResult, ErrorResult]:
     """Compute scalar feature values over a series with the named extractors, whole or per window.
 
-    Turns sensor history into a numeric table: one row per window, one column per
-    `<column>.<extractor>`. The windowed form yields a value trajectory over time for each
-    feature; the unwindowed form yields one vector for the whole series.
+    The output has one row per window. A single channel produces columns named
+    after the extractors. Multiple channels use `<column>.<extractor>` names.
 
     Args:
-        dataset_path: File pointer to the input series. The evidence and data tools return one;
-            write code-generated CSV files under `/workspace-share/inputs/` in the
-            shared task volume and pass that same path (or its `file://` URI). No host-path
-            translation is needed. A remote MCP server requires explicit artifact transfer.
-        extractors: Extractor names to apply. The catalog holds over two hundred, among them
-            `mean`, `std`, `var`, `skew`, `kurtosis`, `rms`, `crest_factor`, `impulse_factor`,
-            `shape_factor`, `clearance_factor`, `peak_to_peak`, `zero_crossing_rate`,
-            `spectral_entropy`, `spectral_centroid`, `dominant_freq`, `approximate_entropy`,
-            `hjorth_complexity`, `trend_strength`, `longest_above_2std`, `flatline_fraction`
-            and `outlier_segment_count`. `list_features(kind="extractor")` enumerates them all;
-            an unknown name returns ErrorResult.
-        target_columns: The column(s) to extract from. Required; no default column is
-            assumed. Each column yields its own `<column>.<extractor>` feature columns.
-        timestamp_column: Optional name of the time column, used to order the series.
-        window: Windowing. `None` yields one feature vector for the whole series;
-            an integer `W` yields a (windows x features) matrix over non-overlapping
-            `W`-length tiles.
+        dataset_path: Local path or `file://` URI visible to TSFM. For IoT history,
+            combine the requested pages in order and write a CSV under
+            `/workspace-share/inputs/` on the shared task volume.
+        extractors: Built-in names such as `mean`, `rms` or `spectral_entropy`.
+            Use `list_features(kind="extractor")` to browse catalog entries.
+        target_columns: One or more numeric columns.
+        timestamp_column: Time column to exclude from the signals. Rows stay in file order.
+        window: Number of rows per non-overlapping window. A short final window
+            is discarded. Omit this option for one vector covering the entire series.
 
     Returns:
         ExtractResult: `columns` (the feature-column names), `features` (the value
@@ -1184,29 +1143,22 @@ def select_features(
     reference_feature: str = "mean",
     cd_margin: float = 0.05,
 ) -> Union[FeatureSelectionResult, ErrorResult]:
-    """Rank candidate extractors on one sensor channel and return the shortlist that carries
-    signal.
+    """Rank extractors on one channel and select those that beat a reference feature.
 
-    Narrows a large candidate set to the extractors worth computing for a given telemetry
-    channel, which matters because the catalog holds over two hundred spanning distributional,
-    waveform and vibration-indicator, spectral, complexity and excursion-count families (see
-    `list_features`). The method is self-supervised one-step-ahead forecasting: slide a window
-    over the series and
-    score each candidate by how well the window's features predict the next value (no labels
-    needed), combining correlation, F-test, mutual information, and model importance by mean
-    rank, then keep those that beat `reference_feature` by at least `cd_margin`.
+    Sliding windows supply features for predicting the next observation. The
+    selection combines ranks from correlation, F-test, mutual information and
+    model importance, then applies `cd_margin` to the aggregate score.
 
     Args:
-        dataset_path: File pointer to the input series. The evidence and data tools return one;
-            write code-generated CSV files under `/workspace-share/inputs/` in the
-            shared task volume and pass that same path (or its `file://` URI). No host-path
-            translation is needed. A remote MCP server requires explicit artifact transfer.
+        dataset_path: Local path or `file://` URI visible to TSFM. For IoT history,
+            combine the requested pages in order and write a CSV under
+            `/workspace-share/inputs/` on the shared task volume.
         channel: The column to analyze. Required; no default column is assumed.
         extractors: Candidate extractor names to score, such as `rms`, `crest_factor`,
             `kurtosis`, `spectral_entropy`, `dominant_freq` or `longest_above_2std`.
-            `list_features(kind="extractor")` enumerates every valid name; an unknown name
-            returns ErrorResult.
-        timestamp_column: Optional name of the time column, used to order the series.
+            Browse catalog entries with `list_features(kind="extractor")`. Unknown
+            extractor names return ErrorResult.
+        timestamp_column: Time column to exclude from the signals. Rows stay in file order.
         reference_feature: The baseline extractor a candidate must beat to be kept.
             Defaults to `mean`.
         cd_margin: The minimum margin over `reference_feature` required to keep a
@@ -1310,8 +1262,8 @@ def search_features(
 def get_feature(feature_id: str) -> Union[CardResult, ErrorResult]:
     """Return one feature catalog card by feature id.
 
-    The full card, including executable transform code and validity metadata, for an id
-    discovered with `list_features()` or `search_features()`.
+    Discover IDs with `list_features()` or `search_features()`. The server
+    returns any stored transform source as data and does not execute it.
 
     Args:
         feature_id: Exact feature id without the database `feature:` prefix, such
@@ -1343,16 +1295,10 @@ def register_feature(
     feature: dict,
     overwrite: bool = False,
 ) -> Union[RegisterResult, ErrorResult]:
-    """Register an executable transform feature card.
+    """Internal registration path, unavailable over MCP.
 
-    Validates schema, required entry points, no in-place mutation, and optional invertibility.
-
-    Args:
-        feature: Card with `feature_id`, `interface`, and executable `code`.
-        overwrite: Whether to replace an existing `feature_id`.
-
-    Returns:
-        RegisterResult: Status, id, stored card, message, or ErrorResult.
+    The server disables transform execution, so validation returns an error
+    before the card can be stored.
     """
     if not feature:
         return ErrorResult(error="feature card is required")
@@ -1375,7 +1321,7 @@ def register_feature(
 def update_feature(feature_id: str, fields: dict) -> Union[CardResult, ErrorResult]:
     """Patch fields on an existing feature catalog card.
 
-    Does not rerun transform-code validation; use versioning for executable code changes.
+    This updates the stored document without running or validating transform code.
 
     Args:
         feature_id: Exact feature id without the `feature:` prefix.
@@ -1440,17 +1386,9 @@ def new_feature_version(
     fields: Optional[dict] = None,
     new_feature_id: Optional[str] = None,
 ) -> Union[CardResult, ErrorResult]:
-    """Create a successor version for a transform feature.
+    """Internal versioning path, unavailable over MCP.
 
-    Only `kind=transform` cards can be versioned; the predecessor is marked `superseded`.
-
-    Args:
-        feature_id: Exact transform feature id to version.
-        fields: Optional changes for the successor card.
-        new_feature_id: Optional explicit successor id; default is `<feature_id>_v<version>`.
-
-    Returns:
-        CardResult: New successor card, or ErrorResult.
+    Creating a successor requires the disabled transform registration path.
     """
     if not feature_id.strip():
         return ErrorResult(error="feature_id is required")
@@ -1472,11 +1410,7 @@ def new_feature_version(
 
 @mcp.tool(title="Get Feature Lineage")
 def get_feature_lineage(feature_id: str) -> Union[LineageResult, ErrorResult]:
-    """Return the parent and descendant chain for a feature catalog card.
-
-    Lineage is most useful for transform cards created through
-    `new_feature_version()`. Extractor cards can be queried but typically return
-    an empty ancestor and descendant list.
+    """Return the stored ancestor chain and direct children of a feature card.
 
     Args:
         feature_id: Exact feature id without the database `feature:` prefix.
@@ -1519,16 +1453,14 @@ def get_feature_lineage(feature_id: str) -> Union[LineageResult, ErrorResult]:
 def recipe_template() -> RecipeTemplateResult:
     """Return the recipe contract: the shape `run_recipe` and `run_tabular_recipe` require.
 
-    A recipe names the model and every choice around it, and the server executes exactly what it
-    says. Static - it reads nothing from the catalog. A recipe whose
-    `recipe["task"] == "tsfm_anomaly_detection"` and which carries a detector estimator is routed
-    by `run_recipe` to the anomaly detector path. `find_models` / `describe_candidates` supply a
-    `model_id`; `resolve_model` reports whether that card loads.
+    The template is static. Catalog examples require matching cards and any
+    referenced model resources. Use `find_models` for discovery and `resolve_model`
+    to check imports and dependencies.
 
     Returns:
         RecipeTemplateResult: `task_choices` (what recipe["task"] dispatches on), `estimator_spec`
         (the two ways to name a model), `optional_blocks` (what else a recipe may carry), `rules`,
-        and worked `examples` keyed by scenario - each one runs as-is.
+        and `examples` keyed by scenario.
     """
     return RecipeTemplateResult(
         task_choices=[
@@ -1623,13 +1555,10 @@ def _forecast_timestamps(dataset_path, timestamp_column, target_columns, recipe)
 
 def _index_result(task_type, *, asset_id, results_file, model_id=None,
                   summary=None, metrics=None, scenario_id=None):
-    """Record a produced result in its typed collection so list_results / get_result can find it.
+    """Index a recipe output for list_results and get_result.
 
-    run_recipe already returns the results_file pointer AND persists the run record to tsfm_runs.
-    This is the third leg: the per-task result index (forecast_result, anomaly_result, ...) that
-    get_result / list_results read. Without it those two tools return nothing. Best-effort: a run
-    that succeeded must not fail because its result could not be indexed, so failures are logged,
-    not raised.
+    The run and output file already exist. Log indexing errors so a failed
+    index write does not invalidate the completed run.
     """
     try:
         results.write_result(
@@ -1652,34 +1581,34 @@ def run_recipe(
 ) -> Union[RecipeResult, ErrorResult]:
     """Run a forecasting or anomaly-detection recipe on a target series from a file pointer.
 
-    The anomaly path returns a label for every observation, anomaly counts, indexed records
-    naming which positions were flagged, and a `results_file` pointer - so it reports both
-    whether a series contains anomalous behavior and where in the series it falls. Detectors are
-    discoverable with `find_models(task_id="tsfm_anomaly_detection")` or `search_models`, and are
-    run by passing
+    The anomaly path returns a label for every observation. The indexed records in
+    `results.anomaly_indices_head` cover only the first 20 flags. Use `results.labels` or
+    `anomaly_label` in the result file for all positions.
+
+    For anomaly detection, choose a detector with
+    `find_models(task_id="tsfm_anomaly_detection")` and pass
     `recipe={"task": "tsfm_anomaly_detection", "estimator": {"model_id": "<model_id>"}}`.
-    Recipes without that task are forecasting (transforms + single/ensemble + optional conformal
-    intervals). `recipe_template()` returns the recipe contract. The result is also findable
-    later via `list_runs()` / `get_run()` and `list_results()` / `get_result()`.
+    Other task values use forecasting. Retrieve the saved run with `get_run(run_id)`.
+    Indexing for `list_results` and `get_result` is best effort.
 
     Args:
-        dataset_path: File pointer to the input series. The evidence and data tools return one;
-            write code-generated CSV files under `/workspace-share/inputs/` in the
-            shared task volume and pass that same path (or its `file://` URI). No host-path
-            translation is needed. A remote MCP server requires explicit artifact transfer.
-        timestamp_column: Name of the time column used to order the series.
-        target_columns: The column(s) to forecast or screen for anomalies. Must not be empty.
+        dataset_path: Local path or `file://` URI visible to TSFM. For IoT history,
+            combine the requested pages in order and write a CSV under
+            `/workspace-share/inputs/` on the shared task volume.
+        timestamp_column: Time column used to infer forecast timestamps. Supply
+            observations in chronological order because fitting uses file order.
+        target_columns: Nonempty list of numeric columns. The first is the target.
         recipe: The recipe dict: an `estimator` (a catalog `model_id`, or an inline
             `sktime_class` + `params`) or an `ensemble`, plus optional blocks (`fh`,
             `transforms`, `conformal`, `finetune`, `save_to`, `eval`, ...). For anomaly detection,
             include `task: "tsfm_anomaly_detection"` and a detector estimator. See
             `recipe_template()`.
         asset_id: Asset this run belongs to; used to group runs and results.
-        parent_run_id: Optional id of a parent run, for chaining within a plan.
+        parent_run_id: Optional earlier recipe run ID to record as the parent.
 
     Returns:
         RecipeResult: `status`, `run_id`, the engine's full `results` payload, a `results_file`
-        pointer, `training_regime`, `folds`, and either `backtest_score`/`metric` (forecasting)
+        pointer, `training_regime`, and either `backtest_score`/`metric`/`folds` (forecasting)
         or `n_anomalies`/`n_observations` (anomaly). Carries `checkpoint_path` when the recipe
         used `save_to`. `n_anomalies` may be 0: the detector flagged nothing at its own
         threshold, which is its output rather than a verdict on the asset. Returns ErrorResult
@@ -1838,21 +1767,20 @@ def run_plan(
 ) -> Union[PlanResult, ErrorResult]:
     """Execute a plan: a DAG of recipes chained by file pointers.
 
-    Each step's output file pointer can feed the next step's input, so a multi-stage workflow
-    runs as one call. Each step's outcome and output pointer are recorded in the persisted
-    plan; standalone recipe calls create separate run records. Supported step tasks are
-    forecast, anomaly and evaluate.
+    Supported step tasks are `forecast`, `anomaly` and `evaluate`. The server
+    stores each completed plan separately from standalone recipe runs.
 
     Args:
-        plan_spec: The plan definition: the ordered steps and how their file pointers
-            chain. Must not be empty.
-        asset_id: Asset this plan belongs to; used to group runs and results.
-        scenario_id: Optional scenario tag carried onto the produced results.
+        plan_spec: Object with a nonempty `steps` list. Each step needs a unique
+            string `id` and a `task`. List dependencies in `dep` and use `@step_id`
+            in `args` to reference a dependency's output file.
+        asset_id: Asset associated with this plan.
+        scenario_id: Optional scenario tag stored on the plan.
 
     Returns:
-        PlanResult: `status`, a `results_file` pointer to the plan record, and the plan's
-        per-step outcome fields. Returns ErrorResult on an empty `plan_spec` or a step
-        failure.
+        PlanResult: `plan_id`, ordered step IDs, per-step `outputs` and a
+        `results_file` with those fields. Find the stored plan via `list_runs`.
+        Returns ErrorResult for an invalid plan or a failed step.
     """
     if not plan_spec:
         return ErrorResult(error="plan_spec is required")
@@ -1940,16 +1868,16 @@ def list_results(
 ) -> ResultsListResult:
     """List persisted results for a task type, optionally narrowed by asset or scenario.
 
-    Returns compact records; use `get_result()` for the full stored payload of one id.
+    Use `get_result()` to retrieve a single record by ID.
 
     Args:
         task_type: The task whose result collection to list, e.g. `tsfm_forecasting` or
-            `tsfm_anomaly_detection`. Unknown task types return ErrorResult.
+            `tsfm_anomaly_detection`. Unknown task types raise a tool error.
         asset_id: Optional asset filter.
         scenario_id: Optional scenario filter.
 
     Returns:
-        ResultsListResult: `results`, a list of compact result records (each with a
+        ResultsListResult: `results`, a list of stored result records (each with a
         `result_id`, `results_file` pointer, and summary).
     """
     return ResultsListResult(
@@ -1963,10 +1891,11 @@ def list_results(
 def get_run(run_id: str) -> Union[RunRecord, ErrorResult]:
     """Fetch one run record by id.
 
-    A run record is a single recipe or plan execution with its config and outcome.
+    This reads standalone recipe runs. For a plan, look up its `plan_id` in the
+    `plans` returned by `list_runs()`.
 
     Args:
-        run_id: The run id returned by `run_recipe()` / `run_plan()` (e.g. `run:ab12...`).
+        run_id: The `run_id` from `run_recipe()` or `run_tabular_recipe()`.
 
     Returns:
         RunRecord: The stored run. Returns ErrorResult if the id is unknown.
