@@ -4,15 +4,30 @@ This adapter implements Harbor's installed-agent interface. It consumes native t
 
 ## Set up the adapter
 
-Follow the [Harbor setup guide](../../docs/harbor-runtime.md) to create `.venv-harbor` and build `assetopsbench/runtime:tsfm` before running these commands from the repository root. The adapter uses Harbor 0.25.0, Stirrup 0.2.1, LiteLLM 1.94.0 and MCP 1.26.0.
+Run commands from the repository root. Follow the [Harbor setup guide](../../docs/harbor-runtime.md#install) to create `.venv-harbor`, then install the adapter's locked dependencies. Host CLI and adapter versions are pinned in [runtime/requirements-host.txt](../../runtime/requirements-host.txt) and [requirements.txt](requirements.txt).
 
 ```sh
-uv pip install --python .venv-harbor/bin/python -r runtime/requirements-host.txt -r agents/stirrup_agent/requirements.txt pytest==9.0.2
+uv pip install --python .venv-harbor/bin/python -r runtime/requirements-host.txt -r agents/stirrup_agent/requirements.txt
+```
+
+Before running a task, build the [scientific dependency base](../../docs/harbor-runtime.md#build-the-images-you-need), then build the adapter image:
+
+```sh
 docker build -t assetopsbench/agent:stirrup agents/stirrup_agent
-PATH="$PWD/.venv-harbor/bin:$PATH" LITELLM_LOCAL_MODEL_COST_MAP=True python -m pytest agents/stirrup_agent -q
 ```
 
 Configure the task’s main environment to use `assetopsbench/agent:stirrup`. Provide a writable `/work`, agent logs and output paths. The adapter uploads its runner files to `/installed-agent/stirrup`, so that directory must also accept uploads.
+
+## Run adapter tests
+
+All adapter tests live in [`tests/`](tests/). They use mocks and a loopback HTTP fixture; no Docker, dataset, model credentials or external model endpoint is needed.
+
+```sh
+uv pip install --python .venv-harbor/bin/python pytest==9.0.2
+LITELLM_LOCAL_MODEL_COST_MAP=True .venv-harbor/bin/python -m pytest agents/stirrup_agent/tests -q
+```
+
+Keep these optional-dependency tests separate from the default domain test suite. They cover execution controls, credentials, network policy, spill/cache behavior, output contracts and trajectory export. Test files are excluded from the installed runtime wheel. Adapter source stays in this directory; setup and data-isolation details belong in the [Harbor guide](../../docs/harbor-runtime.md).
 
 ## Model and shell access
 

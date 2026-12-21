@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/servers", "src/couchdb", "agents"]
-exclude = ["src/couchdb/scenarios_data", "src/**/tests", "agents/**/test_*.py"]
+exclude = ["src/couchdb/scenarios_data", "src/**/tests", "agents/**/tests", "agents/**/test_*.py"]
 
 [project]
 name = "assetopsbench-mcp"
