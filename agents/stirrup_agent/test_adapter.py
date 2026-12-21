@@ -99,6 +99,10 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
 
                 async def execute(command, **kwargs):
                     command = command.replace("/installed-agent/stirrup/runner.py", shlex.quote(str(runner)))
+                    command = command.replace(
+                        "/installed-agent/stirrup/credentials.py",
+                        shlex.quote(str(Path(__file__).with_name("credentials.py"))),
+                    )
                     result = subprocess.run(
                         ["bash", "-c", command], env={**os.environ, **kwargs["env"]},
                         cwd=directory, capture_output=True, text=True, timeout=10,
@@ -134,6 +138,58 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                     "LITELLM_BASE_URL": "http://gateway.example/v1",
                 },
             )
+
+    async def test_authenticated_runner_omits_shell_and_redacts_history(self):
+        model_key = "synthetic-model-value"
+        mcp_token = "synthetic-header-value"
+        response = ModelResponse.model_validate_json(
+            tool_call_response("1", "finish", {"answer": "42"})
+        )
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.dict(
+                os.environ,
+                {
+                    "LITELLM_API_KEY": model_key,
+                    "MCP_AUTH_TEST": f"Bearer {mcp_token}",
+                },
+            ),
+            patch(
+                "stirrup.clients.litellm_client.acompletion", new_callable=AsyncMock
+            ) as complete,
+        ):
+            complete.return_value = response
+            await run(
+                {
+                    "model": "openai/test",
+                    "context_window_tokens": 10_000,
+                    "max_tokens": 1_024,
+                    "max_turns": 2,
+                    "shell_timeout_sec": 60,
+                    "time_budget_sec": 120,
+                    "reasoning_effort": None,
+                    "instruction": f"Simulate echoed credentials {model_key} and {mcp_token}",
+                    "log_dir": directory,
+                }
+            )
+            call = complete.call_args.kwargs
+            self.assertEqual(call["api_key"], model_key)
+            self.assertEqual(
+                [tool["function"]["name"] for tool in call["tools"]], ["finish"]
+            )
+            agent = StirrupAgent(
+                logs_dir=Path(directory),
+                model_name="openai/test",
+                context_window_tokens=10_000,
+                shell_timeout_sec=60,
+                time_budget_sec=120,
+            )
+            agent.populate_context_post_run(AgentContext())
+            for name in ("stirrup-history.json", "trajectory.json"):
+                content = (Path(directory) / name).read_text()
+                self.assertIn("[REDACTED]", content)
+                self.assertNotIn(model_key, content)
+                self.assertNotIn(mcp_token, content)
 
     async def test_litellm_code_exec_and_harbor_usage_totals(self):
         requests = []
@@ -180,9 +236,11 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                 patch.dict(
                     os.environ,
                     {
-                        "LITELLM_API_KEY": "local-test-key",
+                        "PATH": os.environ["PATH"],
+                        "LITELLM_LOCAL_MODEL_COST_MAP": "True",
                         "LITELLM_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
                     },
+                    clear=True,
                 ),
                 patch(
                     "agents.stirrup_agent.runner.TaskCodeExecToolProvider",
@@ -195,9 +253,13 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                 # exercises forwarding and validation of that durable artifact.
                 custom_output.parent.mkdir()
                 custom_output.write_text("42")
-                code_command = "python -c 'print(6 * 7)'"
+                code_command = (
+                    "python -c 'import os; assert not any(k == \"LITELLM_API_KEY\" or "
+                    "k.startswith(\"MCP_AUTH_\") for k in os.environ); print(6 * 7)'"
+                )
                 await run(
                     {
+                        "code_enabled": True,
                         "model": "openai/test",
                         "context_window_tokens": 10_000,
                         "max_tokens": 1_024,
@@ -266,7 +328,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                 messages,
             )
         self.assertEqual(
-            requests[0][:2], ("/v1/chat/completions", "Bearer local-test-key")
+            requests[0][:2], ("/v1/chat/completions", "Bearer unused")
         )
         self.assertEqual(requests[0][2]["model"], "test")
         tools = {tool["function"]["name"]: tool for tool in requests[0][2]["tools"]}
@@ -302,7 +364,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                         else:
                             status, cost = 200, costs[Handler.calls - 1]
                             response = tool_call_response(
-                                str(Handler.calls), "code_exec", {"cmd": "true"}
+                                str(Handler.calls), "finish", {"reason": "missing required answer"}
                             )
                         self.send_response(status)
                         self.send_header("Content-Type", "application/json")

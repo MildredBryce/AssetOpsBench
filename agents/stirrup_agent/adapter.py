@@ -11,6 +11,7 @@ from harbor.agents.options import InstalledAgentOptions
 from pydantic import Field, PositiveInt, field_validator
 from typing import Literal
 
+from agents.stirrup_agent.credentials import validate_code_access
 from agents.stirrup_agent.trajectory import to_atif
 
 
@@ -18,7 +19,7 @@ class StirrupOptions(InstalledAgentOptions):
     context_window_tokens: PositiveInt
     shell_timeout_sec: PositiveInt
     time_budget_sec: PositiveInt
-    code_enabled: bool = True
+    code_enabled: bool = False
     temperature: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     context_summarization_cutoff: float = Field(default=0.75, gt=0, le=1)
     answer_path: str | None = None
@@ -89,16 +90,29 @@ class StirrupAgent(BaseInstalledAgent):
 
     @with_prompt_template
     async def run(self, instruction, environment, context):
-        runner = "/installed-agent/stirrup/runner.py"
-        await environment.upload_file(Path(__file__).with_name("runner.py"), runner)
-        await environment.upload_file(
-            Path(__file__).with_name("workspace_bridge.py"),
-            "/installed-agent/stirrup/workspace_bridge.py",
-        )
-        await environment.upload_file(
-            Path(__file__).with_name("finish_tool.py"),
-            "/installed-agent/stirrup/finish_tool.py",
-        )
+        servers = [
+            server.model_dump(mode="json", exclude={"headers"})
+            for server in self.mcp_servers
+        ]
+        env = {**self.model_connection.env, **self.mcp_header_env.env}
+        if self.options.code_enabled:
+            # Harbor also projects extra_env into every exec under its original names.
+            if self.extra_env.keys() - {"LITELLM_BASE_URL"}:
+                raise ValueError(
+                    "code_enabled only accepts LITELLM_BASE_URL in agent extra_env."
+                )
+            validate_code_access(env, servers)
+
+        root = "/installed-agent/stirrup"
+        for name in (
+            "runner.py",
+            "workspace_bridge.py",
+            "finish_tool.py",
+            "credentials.py",
+        ):
+            await environment.upload_file(
+                Path(__file__).with_name(name), f"{root}/{name}"
+            )
         config = self.options.model_dump(
             include={
                 "context_window_tokens",
@@ -122,29 +136,20 @@ class StirrupAgent(BaseInstalledAgent):
             model=self.model_name,
             instruction=instruction,
             log_dir=str(self.environment_logs_dir),
-            mcp_servers=[server.model_dump(mode="json") for server in self.mcp_servers],
+            mcp_servers=servers,
             mcp_header_refs=self.mcp_header_env.refs,
         )
         log = shlex.quote(str(self.environment_logs_dir / "stirrup.log"))
-        redact = (
-            "import os, sys\n"
-            "keys = [v for k, v in os.environ.items() if k == 'LITELLM_API_KEY' or k.startswith('MCP_AUTH_')]\n"
-            "for line in sys.stdin:\n"
-            "    for key in keys:\n        line = line.replace(key, '[REDACTED]')\n    print(line, end='', flush=True)\n"
-        )
+        python = shlex.quote(self.VENV + "/bin/python")
         await self.exec_as_agent(
             environment,
             command=(
                 f"mkdir -p {shlex.quote(str(self.environment_logs_dir))} && "
                 f'export PATH={shlex.quote(self.VENV + "/bin")}:"$PATH" && '
-                f"{shlex.quote(self.VENV + '/bin/python')} {runner} {shlex.quote(json.dumps(config))} "
-                f"2>&1 | {shlex.quote(self.VENV + '/bin/python')} -c {shlex.quote(redact)} | tee {log}"
+                f"{python} {root}/runner.py {shlex.quote(json.dumps(config))} "
+                f"2>&1 | {python} {root}/credentials.py | tee {log}"
             ),
-            env={
-                **self.model_connection.env,
-                **self.mcp_header_env.env,
-                "VIRTUAL_ENV": self.VENV,
-            },
+            env={**env, "VIRTUAL_ENV": self.VENV},
             cwd="/work",
         )
 

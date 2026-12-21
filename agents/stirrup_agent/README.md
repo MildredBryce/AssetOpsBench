@@ -1,6 +1,6 @@
 # Optional native Stirrup adapter
 
-This adapter implements Harbor's installed-agent interface. It consumes native task MCP declarations, executes code inside the main task container and exports Harbor-compatible history, trajectories and usage. It does not schedule tasks or define their success criteria.
+This adapter implements Harbor's installed-agent interface. It consumes native task MCP declarations and exports Harbor-compatible history, trajectories and usage. Local shell execution is optional.
 
 Versions: Harbor 0.25.0, Stirrup 0.2.1, LiteLLM 1.94.0, MCP 1.26.0. Dependencies are separate from the mandatory server package.
 
@@ -10,7 +10,11 @@ docker build -t assetopsbench/agent:stirrup agents/stirrup_agent
 LITELLM_LOCAL_MODEL_COST_MAP=True .venv-harbor/bin/python -m pytest agents/stirrup_agent -q
 ```
 
-Build the scientific base image first, as shown in the [Harbor setup guide](../../docs/harbor-runtime.md). Configure your task's main environment to use the agent image, provide a writable `/work`, and choose its output/artifact paths. Run `agents.stirrup_agent.adapter:StirrupAgent` as the Harbor custom agent; explicitly configure model connection, context_window_tokens, shell_timeout_sec and time_budget_sec. `code_enabled=false` disables code access. Task instructions and verifiers remain task-owned.
+Build the scientific base image first, as shown in the [Harbor setup guide](../../docs/harbor-runtime.md). Configure your task's main environment to use the agent image, provide a writable `/work`, and choose its output/artifact paths. Run `agents.stirrup_agent.adapter:StirrupAgent` as the Harbor custom agent and configure the model connection, context_window_tokens, shell_timeout_sec and time_budget_sec.
+
+**Keep the default `code_enabled=false` when using model keys or MCP headers.** The agent can call declared tools, preview spilled results and return a direct answer through `finish.answer`.
+
+For tasks that require a shell, set `--ak code_enabled=true` and supply a model base URL for a keyless endpoint or a private gateway that holds the credentials outside the task container. The client sends `unused` as a placeholder key. The adapter rejects model keys, MCP headers and agent `extra_env` entries other than `LITELLM_BASE_URL` in this mode. Use plain service URLs without embedded credentials or query strings. Keep secrets out of the task image, environment and mounts. Generated commands share the runner's OS user and can read its files and environment.
 
 MCP responses above 100 KiB are saved losslessly under `/workspace-share/mcp_results` by default. The model receives a compact path/checksum handle. Provide writable storage, shared mounts where needed and Harbor artifact collection, or configure `mcp_artifact_dir`. Failed persistence stops the call rather than returning the full payload inline. `read_mcp_artifact` supplies bounded, integrity-checked previews. Explicit code/preview output still reaches the model; this is not a total token-budget guarantee.
 

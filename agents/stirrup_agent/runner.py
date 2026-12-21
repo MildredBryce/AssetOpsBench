@@ -32,8 +32,10 @@ from stirrup.tools.mcp import (
 from stirrup.utils.logging import AgentLogger
 
 try:
+    from . import credentials
     from .workspace_bridge import WorkspaceBridgedMCPToolProvider
 except ImportError:  # uploaded script runs directly inside the task container
+    import credentials
     from workspace_bridge import WorkspaceBridgedMCPToolProvider
 
 
@@ -54,6 +56,11 @@ class TaskCodeExecToolProvider(LocalCodeExecToolProvider):
     async def __aenter__(self):
         tool = await super().__aenter__()
         return tool.model_copy(update={"parameters": TaskCommand})
+
+    async def run_command(self, cmd, *, timeout=None):
+        # Recheck at launch in case a client loaded credentials during the session.
+        credentials.reject_shell_credentials(os.environ)
+        return await super().run_command(cmd, timeout=timeout)
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         if self._artifact_root is None:
@@ -78,7 +85,7 @@ def build_system_prompt(config):
         INDUSTRIAL_SYSTEM_PROMPT,
         "Use the declared MCP tools for industrial data and operations.",
     ]
-    if config.get("code_enabled", True):
+    if config.get("code_enabled") is True:
         parts.append(
             "Python and common data libraries are already installed: numpy, pandas, scipy, sklearn, statsmodels, matplotlib, seaborn, joblib, threadpoolctl and pywt. Check imports before use; do not install packages unless task policy explicitly allows it. Code runs inside the task container. Files persist between calls; each command starts a fresh shell, so cwd and environment changes do not persist. Do not query backing databases directly or bypass an available MCP tool. Write cross-service files under /workspace-share/inputs; spilled MCP results have durable shared paths. Print only required fields or aggregates."
         )
@@ -173,6 +180,11 @@ def record_usage(path):
 
 
 async def run(config):
+    code_enabled = config.get("code_enabled") is True
+    if code_enabled:
+        # Check again inside the container for credentials supplied by the task.
+        credentials.validate_code_access(os.environ, config.get("mcp_servers", []))
+    secrets = credentials.secret_values(os.environ)
     # Customize the built-in opening; system_prompt only appends instructions.
     stirrup_prompts.BASE_SYSTEM_PROMPT_TEMPLATE = (
         stirrup_prompts.BASE_SYSTEM_PROMPT_TEMPLATE.replace(
@@ -195,7 +207,8 @@ async def run(config):
         max_tokens=config["max_tokens"],
         context_window_tokens=config["context_window_tokens"],
         reasoning_effort=config["reasoning_effort"],
-        api_key=os.environ.get("LITELLM_API_KEY"),
+        # OpenAI-compatible clients require a nonempty value even for a keyless proxy.
+        api_key="unused" if code_enabled else os.environ.get("LITELLM_API_KEY"),
         kwargs=client_kwargs,
     )
     providers = []
@@ -225,7 +238,7 @@ async def run(config):
             cacheable_tools=config.get("cacheable_mcp_tools", ()),
         )
         providers.extend([bridge, bridge.preview_tool()])
-    if config.get("code_enabled", True):
+    if code_enabled:
         providers.append(
             TaskCodeExecToolProvider(
                 shell_timeout=shell_timeout_seconds,
@@ -241,7 +254,7 @@ async def run(config):
             config["log_dir"],
             answer_path=config.get("answer_path"),
             answer_format=config.get("answer_format", "text"),
-            require_answer=not config.get("code_enabled", True),
+            require_answer=not code_enabled,
             output_roots=config.get("output_roots"),
         ),
         context_summarization_cutoff=config.get("context_summarization_cutoff", 0.75),
@@ -249,7 +262,7 @@ async def run(config):
         system_prompt=build_system_prompt(config),
     )
     instruction = config["instruction"]
-    if config.get("code_enabled", True):
+    if code_enabled:
         instruction += "\n\ncode_exec starts in a private workspace retained in agent artifacts. It is not shared with sidecars. Use absolute task paths; the task instruction defines required deliverables."
     log_dir = Path(config["log_dir"])
     with (
@@ -262,7 +275,10 @@ async def run(config):
     history_path.write_text(
         json.dumps(
             [
-                [message.model_dump(mode="json") for message in group]
+                [
+                    credentials.redact(message.model_dump(mode="json"), secrets)
+                    for message in group
+                ]
                 for group in history
             ]
         ),
