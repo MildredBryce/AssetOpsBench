@@ -1,5 +1,5 @@
 # Shared numerical/model runtime compatibility; values from runtime/tsfm/requirements.lock.
-huggingface_hub==0.36.2
+huggingface_hub==1.33.0
 numpy==2.3.5
 pydantic==2.12.5
 pydantic_core==2.41.5
