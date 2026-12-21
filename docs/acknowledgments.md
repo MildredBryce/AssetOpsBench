@@ -4,10 +4,10 @@ AssetOpsBench builds on ideas from several prior benchmark and evaluation effort
 
 ## Evaluation and Benchmark Design
 
-AssetOpsBench's offline evaluation workflow is inspired by benchmark designs that separate task execution from scoring. In particular, the evaluation pipeline follows the pattern:
+AssetOpsBench's evaluation design is inspired by benchmarks that separate task execution from scoring; current verifier execution is delegated to Harbor. In particular, the evaluation pipeline follows the pattern:
 
 ```text
-agent run → saved trajectory/output → evaluator → report
+Harbor trial → saved outputs/artifacts → task verifier → reward/report
 ```
 
 This design allows saved agent trajectories to be re-scored with different scorers or judge models without re-running the agent.

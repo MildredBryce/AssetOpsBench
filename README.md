@@ -50,7 +50,7 @@ AssetOpsBench brings that question into a reproducible environment. It connects 
 | :--- | :--- | :--- |
 | **Datasets & benchmarks** | Operational scenarios, sensor–failure questions, and evaluation resources | [AssetOpsBench data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [FailureSensorIQ data](https://huggingface.co/datasets/ibm-research/FailureSensorIQ) |
 | **Tools & integrations** | Domain tools exposed through MCP for industrial workflows | [MCP server reference](https://github.com/IBM/AssetOpsBench/blob/main/docs/mcp-servers.md) |
-| **Pipelines & orchestration** | Agent execution, planning, and evaluation workflows | [Setup and execution guide](https://github.com/IBM/AssetOpsBench/blob/main/INSTRUCTIONS.md) |
+| **Pipelines & orchestration** | Agent execution, planning, and evaluation workflows | [Harbor setup](docs/harbor-runtime.md) · [Contributor instructions](https://github.com/IBM/AssetOpsBench/blob/main/INSTRUCTIONS.md) |
 | **Papers & research** | Benchmark design, industrial reasoning, retrieval, planning, and deployed systems | [Research portfolio](#research-portfolio) |
 | **Tutorials & learning** | Guided labs, notebooks, technical material, and conference tutorials | [Learning resources](#learn-by-building) |
 | **Seminars & events** | Talks, workshops, demonstrations, and community gatherings | [Events and challenges](#events-and-challenges) |
@@ -63,19 +63,23 @@ AssetOpsBench brings that question into a reproducible environment. It connects 
 
 ## Quick Start
 
+Current main uses **Harbor** for task execution and verifier invocation. With Python 3.12+, uv, Docker and Docker Compose installed:
+
 ```bash
 git clone https://github.com/IBM/AssetOpsBench.git
 cd AssetOpsBench
-pip install -e .
+uv sync --locked --python 3.12
 ```
 
-Follow [INSTRUCTIONS.md](INSTRUCTIONS.md) to configure services and run a documented agent workflow. You can also explore the [Hugging Face playground](https://huggingface.co/spaces/ibm-research/AssetOps-Bench) or the [Colab notebook](https://colab.research.google.com/github/IBM/AssetOpsBench/blob/main-0.x/notebook/LLM_Agent.ipynb).
+Continue with the [Harbor runtime setup guide](docs/harbor-runtime.md) to install the pinned Harbor CLI, build server images, configure MCP services and run a task. The [documentation index](docs/README.md) links the current guides, and the [contributor instructions](INSTRUCTIONS.md) describe the code and data boundaries. Tasks, datasets and model resources are supplied separately; legacy runner commands are replaced by Harbor.
+
+You can also explore the [Hugging Face playground](https://huggingface.co/spaces/ibm-research/AssetOps-Bench) or the [Colab notebook](https://colab.research.google.com/github/IBM/AssetOpsBench/blob/main-0.x/notebook/LLM_Agent.ipynb). These public resources retain their own runtime and release scope.
 
 Active development is on `main`. Publication-specific code is maintained on branches including [`IndustryAssetEQA`](https://github.com/IBM/AssetOpsBench/tree/IndustryAssetEQA) and [`main-0.x`](https://github.com/IBM/AssetOpsBench/tree/main-0.x).
 
 ## From operational evidence to evaluated action
 
-The current repository exposes five domain MCP servers—**IoT, failure modes, time-series analysis, work orders, and vibration**—plus shared utilities. Its agent implementations include Plan Execute, Deep Agent, Claude Agent, OpenAI Agent, [Stirrup](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/stirrup-agent.md), and [OpenCode](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/opencode-agent.md). Explore their interfaces and configuration in the [repository](https://github.com/IBM/AssetOpsBench) and [server documentation](https://github.com/IBM/AssetOpsBench/blob/main/docs/mcp-servers.md).
+The current repository exposes five domain MCP servers—**IoT, failure modes, time-series analysis, work orders, and vibration**—plus shared utilities. Harbor now provides execution and orchestration, with an [optional native Stirrup adapter](agents/stirrup_agent/README.md). Earlier Plan Execute, Deep Agent, Claude Agent, OpenAI Agent, [Stirrup](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/stirrup-agent.md), and [OpenCode](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/opencode-agent.md) implementations are historical references. Explore current interfaces in the [repository](https://github.com/IBM/AssetOpsBench), [server documentation](https://github.com/IBM/AssetOpsBench/blob/main/docs/mcp-servers.md) and [Harbor setup guide](docs/harbor-runtime.md).
 
 Together, these components support a research workflow:
 
@@ -168,7 +172,7 @@ The portfolio below brings together AssetOpsBench and related work from its team
 
 **Explore the underlying techniques.** Study the [ReActXen IoT agent tutorial](https://github.com/IBM/ReActXen/blob/main/docs/tutorial/ReActXen_IoT_Agent_EMNLP_2025.pdf), [FailureSensorIQ evaluation code](https://github.com/IBM/FailureSensorIQ), and [AssetOpsBench technical material](https://github.com/IBM/AssetOpsBench/blob/main/docs/tutorial/AssetOpsBench_Technical_Material.pdf).
 
-**Connect research to implementation.** Follow the [setup instructions](https://github.com/IBM/AssetOpsBench/blob/main/INSTRUCTIONS.md), select a documented pipeline, and retain its configuration alongside your results.
+**Connect research to implementation.** Follow the [Harbor setup guide](docs/harbor-runtime.md) and [contributor instructions](https://github.com/IBM/AssetOpsBench/blob/main/INSTRUCTIONS.md), select a task and agent, and retain their configuration alongside your results.
 
 ## Leaderboards
 
@@ -180,7 +184,7 @@ The portfolio below brings together AssetOpsBench and related work from its team
 | **DiagnosticIQ research leaderboard** | Maintenance-action recommendation and variant robustness; published tables rather than a verified standalone live service | [Paper and score definitions](https://arxiv.org/html/2605.08614v2#S5.SS1) |
 | **PHMForge research comparisons** | Framework/model configurations on PHM scenarios; the paper reports a public leaderboard | [Paper](https://arxiv.org/abs/2604.01532) · [Dataset release](https://huggingface.co/datasets/ibm-research/PHMForge) |
 | **CODS competition rankings** | Submitted systems evaluated in planning and execution tracks, including public and hidden evaluation | [Codabench competition](https://www.codabench.org/competitions/10206/) · [Results analysis](https://arxiv.org/abs/2605.08518) |
-| **Reproducible tutorial leaderboard** | Agent outputs evaluated against static scenario data in a guided workflow | [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) · [Evaluation documentation](docs/static-json-evaluation.md) |
+| **Reproducible tutorial leaderboard** | Agent outputs evaluated against static scenario data in a guided workflow | [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) · [Task verification guide](docs/harbor-runtime.md#task-verification) |
 
 Read scores alongside the dataset revision, model configuration, track, and scoring protocol. The [CODS retrospective](https://arxiv.org/abs/2605.08518) shows why: public scores and hidden execution scores had a correlation of −0.13 in its analyzed sample, and changing the scaling of one composite-score term would exchange the top two teams. A ranking is meaningful only with its measurement context.
 

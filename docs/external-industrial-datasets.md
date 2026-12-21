@@ -1,3 +1,5 @@
+> Public resource directory: linked releases and projects retain their own runtime and evaluation scope. For current AssetOpsBench execution, see the [Harbor guide](harbor-runtime.md). No external data or project code is bundled by this page.
+
 # External Industrial Dataset Guide
 
 This page helps contributors discover public industrial datasets that may be useful for scenario design and benchmark extensions.
@@ -101,7 +103,7 @@ make the source-to-scenario contract explicit:
 6. Document the transform script input/output contract and provenance metadata.
 7. Add candidate utterances following `docs/guideline/utterance_design_guideline.md`.
 8. Define expected behavior and ground-truth criteria following `docs/guideline/ground_truth_design_guideline.md`.
-9. Validate scenario files against the evaluation expectations in `docs/evaluation.md`.
+9. Validate scenario files against the evaluation expectations in `docs/harbor-runtime.md#task-verification`.
 
 ## Suggested ingestion workflow
 

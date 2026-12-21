@@ -14,6 +14,7 @@ warnings.filterwarnings("ignore")
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from ..io import refs
 from ..main import mcp
@@ -73,7 +74,9 @@ def test_mcp_guidance_advertises_anomaly_run_recipe_path():
     assert "For anomaly detection" in run_recipe_doc
     assert "tsfm_anomaly_detection" in run_recipe_doc
     assert "\"estimator\": {\"model_id\": \"<model_id>\"}" in run_recipe_doc
-    assert "ground final segment/JSON answers" in run_recipe_doc
+    # Describe returned data without prescribing how an agent should answer.
+    assert "label for every observation" in run_recipe_doc
+    assert "indexed records" in run_recipe_doc
 
 
 # ---- run_recipe: a real fit + backtest ----
@@ -88,6 +91,20 @@ def test_run_recipe_fits_and_backtests():
     assert r["metric"] and isinstance(r["backtest_score"], (int, float))
     assert r["results_file"].startswith("file://")
     assert r["results"] == json.load(open(refs._path(r["results_file"])))
+
+
+def test_run_recipe_returns_the_full_horizon_with_timestamps():
+    r = call("run_recipe", {"dataset_path": _series(), "timestamp_column": "timestamp",
+                            "target_columns": ["value"],
+                            "recipe": {"estimator": {"sktime_class": NAIVE,
+                                                     "params": {"strategy": "drift"}},
+                                       "fh": list(range(1, 31))}})
+    res = r["results"]
+    assert len(res["forecast"]) == 30 and res["forecast"][:5] == res["forecast_head"]
+    # materialize_iot is hourly from 2020-01-01, 200 rows: step 1 lands at hour 200
+    assert len(res["forecast_timestamps"]) == 30
+    assert res["forecast_timestamps"][0] == str(pd.Timestamp("2020-01-01") + pd.Timedelta(hours=200))
+    assert res["forecast_timestamps"][-1] == str(pd.Timestamp("2020-01-01") + pd.Timedelta(hours=229))
 
 
 def test_run_recipe_validates_the_recipe():
@@ -229,6 +246,19 @@ def test_unknown_model_id_in_a_recipe_errors():
     assert "error" in r and "not in catalog" in r["error"]
 
 
+def test_unknown_model_id_on_the_anomaly_path_errors():
+    """The anomaly path used to fall back to the raw spec on a catalog miss, so an unknown
+    model_id surfaced as "card '<id>' has no sktime_class" - which reads as a broken catalog
+    card rather than a bad id. It now matches the forecasting path."""
+    r = call("run_recipe", {"dataset_path": _series(asset="ghost"),
+                            "timestamp_column": "timestamp", "target_columns": ["value"],
+                            "recipe": {"task": "tsfm_anomaly_detection",
+                                       "estimator": {"model_id": "no_such_detector"}}})
+    assert "error" in r
+    assert "not in catalog" in r["error"]
+    assert "has no sktime_class" not in r["error"]
+
+
 def test_ensemble_with_conformal_example_runs():
     """Regression: the conformal block used to crash on serialisation - sktime returns MultiIndex
     columns, so prediction_interval was keyed by tuples, which json.dump cannot write."""
@@ -307,3 +337,38 @@ def test_anomaly_run_indexes_its_result():
                               "result_id": listed[0]["result_id"]})
     assert got["results_file"] == run["results_file"]
     assert "anomaly_count" in got["summary"]
+
+
+@pytest.mark.parametrize("steps", [[], None, {}, "not-a-list"])
+def test_run_plan_rejects_empty_or_malformed_steps(steps):
+    result = call("run_plan", {"plan_spec": {"steps": steps}})
+    assert "error" in result
+    assert "non-empty list" in result["error"]
+
+
+def test_run_plan_rejects_unknown_later_step_before_execution(monkeypatch):
+    from ..engine import plan as plan_engine
+    from .. import main as main_module
+    from ..config import PLANS_COLLECTION
+
+    reads = []
+    def must_not_read(*args, **kwargs):
+        reads.append(args)
+        raise AssertionError("invalid plans must not execute earlier steps")
+    monkeypatch.setattr(plan_engine.io_refs, "load_series", must_not_read)
+    before = main_module._STORE.find(PLANS_COLLECTION)
+    result = call("run_plan", {"plan_spec": {"steps": [
+        {"id": "first", "task": "forecast", "args": {"data_ref": "unused.csv"}},
+        {"id": "invalid", "task": "unsupported-step", "dep": ["first"]},
+    ]}})
+    assert "unsupported plan task" in result["error"]
+    assert reads == []
+    assert main_module._STORE.find(PLANS_COLLECTION) == before
+
+
+def test_run_plan_rejects_duplicate_step_ids():
+    result = call("run_plan", {"plan_spec": {"steps": [
+        {"id": "same", "task": "forecast"},
+        {"id": "same", "task": "forecast"},
+    ]}})
+    assert "unique" in result["error"]
