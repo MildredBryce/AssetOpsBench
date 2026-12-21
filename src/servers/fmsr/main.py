@@ -1,4 +1,4 @@
-"""Failure-mode catalog reasoning for industrial asset classes."""
+"""Look up and store failure modes by industrial asset class."""
 
 from __future__ import annotations
 
@@ -285,15 +285,6 @@ def add_failure_modes(
     except Exception as exc:  # noqa: BLE001
         logger.error("add_failure_modes failed: %s", exc)
         return ErrorResult(error=db_failure_text(exc))
-
-
-# generate_failure_mode_sensor_mapping is intentionally not registered. The
-# mapping workflow is disabled because large failure-mode/sensor matrices make
-# benchmark tool calls too expensive and timeout-prone.
-#
-# generate_failure_modes was removed as well: it called an LLM from inside the
-# server, so every runner had to pass an LLM model id and that router's
-# credentials into the server's environment.
 
 
 def main():

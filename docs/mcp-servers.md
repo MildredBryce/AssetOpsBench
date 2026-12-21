@@ -1,6 +1,6 @@
 # MCP server reference
 
-The six canonical servers expose **79 tools**: IoT 12, utilities 3, failure modes 2, work orders 15, TSFM 39 and vibration 8. The tables below follow the actual server registrations. An argument ending in `?` is optional; use MCP `tools/list` for complete schemas, defaults and descriptions.
+With work-order writes enabled, the six servers expose **79 tools** in total. An argument ending in `?` is optional. Use MCP `tools/list` for complete schemas, defaults and descriptions.
 
 Harbor owns service lifecycle and MCP declarations. Use the [runtime guide](harbor-runtime.md) for installation, images and task composition, [file exchange](harbor-runtime.md#share-files) for shared storage, and [task verification](harbor-runtime.md#task-verification) for correctness checks. There is no central MCPHub/ToolUniverse registry.
 
@@ -20,14 +20,14 @@ This serves streamable HTTP at `http://127.0.0.1:8000/mcp`. The launcher has no 
 | Utilities | Catalog records | `CATALOG_DBNAME` |
 | FMSR | Stored failure modes | `FAILURE_MODE_DBNAME` |
 | WO | Work orders and failure-code references | `WO_DBNAME`, `FAILURE_CODE_DBNAME` |
-| TSFM | Model/feature catalogues, run/result/plan ledger; shared input/output files | `MODEL_CATALOG_DBNAME`, `FEATURE_CATALOG_DBNAME`, `TSFM_WORKDIR`, `TSFM_DATA_ROOTS` |
+| TSFM | Model and feature catalogs, runs, results, plans and shared files | `MODEL_CATALOG_DBNAME`, `FEATURE_CATALOG_DBNAME`, `TSFM_WORKDIR`, `TSFM_DATA_ROOTS` |
 | Vibration | Vibration records and in-process analysis handles | `VIBRATION_DBNAME` |
 
-Database-backed tools use `COUCHDB_URL`, `COUCHDB_USERNAME` and `COUCHDB_PASSWORD`. Supply task-scoped credentials and disposable state; startup does not seed data automatically. Missing data is not proof of an empty dataset. Scientific tools require the scientific dependencies or server image. No database, data catalogue, model weights or customer task package is bundled by this runtime change.
+Database-backed tools use `COUCHDB_URL`, `COUCHDB_USERNAME` and `COUCHDB_PASSWORD`. Supply task-scoped credentials and disposable state; startup does not seed data automatically. Missing data is not proof of an empty dataset. Scientific tools require the scientific dependencies or server image. The runtime images exclude the sample data and catalogs in the source checkout.
 
 FMSR exposes only stored-mode lookup and persistence. It does not expose failure-mode generation or sensor-mapping tools and requires no LLM credentials. WO exposes nine read tools and six writes; set `AOB_READONLY=1` to omit all six write tools. Completion uses `COMP`; cancellation uses `CAN`.
 
-TSFM exposes only the tools listed below. Executable feature-registration/version functions in source are not exposed MCP tools. `register_finetuned` registers a checkpoint pointer and lineage; it does not perform training. `hf_stats` requires network access to the public Hugging Face metadata service. Other model execution depends on the explicitly provisioned resource and task policy.
+TSFM treats feature-card code as stored data. It neither runs that code nor exposes `register_feature` or `new_feature_version` over MCP. `register_finetuned` records the location and lineage of an existing checkpoint. `hf_stats` requires network access to the public Hugging Face metadata service. Other model execution depends on the explicitly provisioned resource and task policy.
 
 ## iot — 12 tools
 
@@ -79,7 +79,7 @@ Source: [`src/servers/wo/main.py`](../src/servers/wo/main.py).
 | `get_workorder_costs` | `wonum`, `site_id` | Actual labor/material/service/tool cost breakdown for a work order. |
 | `get_workorder_actuals_vs_planned` | `wonum`, `site_id` | Estimated vs actual hours and cost variance for a work order. |
 | `get_workorder_kpis` | `site_id`, `period_months?` | Site KPIs: totals, backlog, overdue, avg completion, priority/asset breakdowns. |
-| `get_schedule_calendar` | `site_id`, `date_from?`, `date_to?`, `group_by?` | Scheduled (non-terminal) work orders in a date window, bucketed by day. |
+| `get_schedule_calendar` | `site_id`, `date_from?`, `date_to?`, `group_by?` | List scheduled, non-terminal work orders, grouped by day by default. |
 | `get_my_assigned_workorders` | `labor_code`, `site_id?`, `open_only?` | Work orders assigned to a given technician (labor code). |
 | `get_failure_codes` | `code?` | Read the FCC failure-code reference catalog from CouchDB. |
 | `generate_work_order` | `description`, `asset_num`, `site_id`, `priority?`, `work_type?`, `reported_by?`, `location?`, `notes?`, `wonum?`, `aob_source?` | Create a work order (status WAPPR). Attach aob_source provenance (agent/trigger/evidence). |
@@ -95,17 +95,17 @@ Source: [`src/servers/tsfm/main.py`](../src/servers/tsfm/main.py).
 
 | Tool | Arguments | Purpose |
 | --- | --- | --- |
-| `list_tasks` | — | List the standardized time-series tasks this server can run. |
-| `profile_series` | `dataset_path`, `timestamp_column?`, `channels?` | Profile sensor history or telemetry behind a file pointer. |
-| `characterize_series` | `dataset_path`, `timestamp_column?`, `channels?`, `groups?`, `group_rules?` | Characterize an asset's telemetry as structured evidence, segmented into phases where its |
-| `data_quality` | `dataset_path`, `timestamp_column?` | Assess data quality for a sensor-history file and produce a cleaned file pointer. |
-| `list_features` | `kind?`, `status?` | List the feature catalog: named extractors that reduce a series window to scalar values, and |
+| `list_tasks` | — | List task definitions, input requirements and evaluation metadata. |
+| `profile_series` | `dataset_path`, `timestamp_column?`, `channels?` | Summarize channel counts, missing values, trends and seasonality. |
+| `characterize_series` | `dataset_path`, `timestamp_column?`, `channels?`, `groups?`, `group_rules?` | Identify phases in telemetry and describe how channel groups behave in each phase. |
+| `data_quality` | `dataset_path`, `timestamp_column?` | Report missing values and write a CSV after removing affected rows or columns. |
+| `list_features` | `kind?`, `status?` | List feature cards for scalar extractors and series transforms. |
 | `list_models` | `task_id?`, `domain?`, `status?` | List model cards in the catalog, optionally filtered by task / domain. |
 | `search_models` | `text`, `tags?`, `status?` | Substring (case-insensitive) search over the model catalog. |
-| `find_models` | `task_id`, `min_context_length?`, `prediction_length?`, `domain?`, `top_k?` | Filter the model catalog for a task and return a ranked shortlist. |
+| `find_models` | `task_id`, `min_context_length?`, `prediction_length?`, `domain?`, `top_k?` | Return matching model cards in catalog order, up to `top_k`. |
 | `describe_candidates` | `task_id`, `top_k?`, `domain?` | Return a shortlist of candidate models for a task, in catalog order. |
 | `describe_models` | `model_ids` | Return a compact record for each of the given model ids. |
-| `count_models` | — | Count the models in the catalog. |
+| `count_models` | — | Count active models overall and by task. |
 | `list_domains` | `task_id?` | List the distinct domains present in the model catalog, with counts. |
 | `get_model_lineage` | `model_id` | Return a model card's lineage. |
 | `register_model` | `model` | Register a model card in the catalog. |
@@ -114,17 +114,17 @@ Source: [`src/servers/tsfm/main.py`](../src/servers/tsfm/main.py).
 | `update_model` | `model_id`, `fields` | Patch fields on an existing model card. |
 | `deprecate_model` | `model_id`, `reason?` | Retire a model card by setting `status=deprecated`. |
 | `new_model_version` | `model_id`, `fields`, `new_model_id?` | Create a successor version of a model card. |
-| `resolve_model` | `model_id` | Preflight a model card: check that it can actually be loaded. |
+| `resolve_model` | `model_id` | Check the estimator import and declared dependencies without loading weights. |
 | `hf_stats` | `model_id?`, `hf_repo?` | Look up HuggingFace popularity for a model card or repo. |
-| `count_features` | — | Count the feature catalog cards by kind. |
+| `count_features` | — | Count active feature cards by kind. |
 | `describe_features` | `names` | Describe specific feature catalog cards by name. |
 | `extract_features` | `dataset_path`, `extractors`, `target_columns`, `timestamp_column?`, `window?` | Compute scalar feature values over a series with the named extractors, whole or per window. |
-| `select_features` | `dataset_path`, `channel`, `extractors`, `timestamp_column?`, `reference_feature?`, `cd_margin?` | Rank candidate extractors on one sensor channel and return the shortlist that carries |
+| `select_features` | `dataset_path`, `channel`, `extractors`, `timestamp_column?`, `reference_feature?`, `cd_margin?` | Rank extractors on one channel and select those that beat the reference by `cd_margin`. |
 | `search_features` | `text?`, `tags?`, `status?` | Search the feature catalog - extractors and transforms - by id, name, description, or tags. |
 | `get_feature` | `feature_id` | Return one feature catalog card by feature id. |
 | `update_feature` | `feature_id`, `fields` | Patch fields on an existing feature catalog card. |
 | `deprecate_feature` | `feature_id`, `reason?` | Mark a feature catalog card as deprecated. |
-| `get_feature_lineage` | `feature_id` | Return the parent and descendant chain for a feature catalog card. |
+| `get_feature_lineage` | `feature_id` | Return a feature card’s ancestors, root and direct children. |
 | `recipe_template` | — | Return the recipe contract: the shape `run_recipe` and `run_tabular_recipe` require. |
 | `run_recipe` | `dataset_path`, `timestamp_column`, `target_columns`, `recipe`, `asset_id?`, `parent_run_id?` | Run a forecasting or anomaly-detection recipe on a target series from a file pointer. |
 | `run_tabular_recipe` | `dataset_path`, `recipe`, `label_column?`, `asset_id?` | Run a series-to-tabular recipe over feature values: regression, classification, or clustering. |
@@ -132,7 +132,7 @@ Source: [`src/servers/tsfm/main.py`](../src/servers/tsfm/main.py).
 | `evaluate` | `recipe`, `configs` | Evaluate a recipe across several dataset configs, GIFT-Eval style. |
 | `get_result` | `task_type`, `result_id` | Fetch one persisted result by task type and result id. |
 | `list_results` | `task_type`, `asset_id?`, `scenario_id?` | List persisted results for a task type, optionally narrowed by asset or scenario. |
-| `get_run` | `run_id` | Fetch one run record by id. |
+| `get_run` | `run_id` | Fetch a standalone recipe run by `run_id`. |
 | `list_runs` | `asset_id?` | List run records and plans, optionally filtered by asset. |
 
 ## vibration — 8 tools
@@ -152,8 +152,12 @@ Source: [`src/servers/vibration/main.py`](../src/servers/vibration/main.py).
 
 ## File and result contracts
 
-IoT history is paginated. Materialize all requested pages before passing a dataset to another service. File pointers are container-local unless producer and consumer mount the same trial-local volume. Do not translate to a developer host path. Remote MCP services need explicit artifact transfer.
+IoT `history` returns pages of observations. Follow the [file exchange steps](harbor-runtime.md#share-files) to create a CSV for TSFM. A nonempty `TSFM_DATA_ROOTS` replaces the default read roots with a list separated by the platform path separator (`:` on Linux). Include `TSFM_WORKDIR` or its parent to read generated files in later steps. Vibration `data_id` handles expire when the server process exits.
 
-Recipe outputs include result-file pointers and run records. Plans persist step outcomes and output pointers in a separate plan record; standalone recipes have separate run records. Invalid plans reject before execution. Preserve files and ledgers as task artifacts when needed for verification. Vibration `data_id` handles belong to the server process; reacquire them after a restart.
+| TSFM output | How to retrieve it |
+| --- | --- |
+| Standalone recipe | Pass the `run_id` from `run_recipe` or `run_tabular_recipe` to `get_run`. Keep the output file referenced by `results_file`. |
+| Plan | `run_plan` returns a `plan_id` and per-step output pointers. Find the saved plan in the `plans` field of `list_runs`. `get_run` only reads standalone runs. |
+| Indexed result | Use `list_results` with the task type, then pass that type and the `result_id` to `get_result`. Indexing is best effort, so a successful run may lack a result entry. |
 
 MCP tools can return protocol errors or a domain `error` payload; check both before interpreting results. Some structured responses are wrapped in `result`. A successful call or saved file does not by itself establish task success; the task verifier checks the requested outcome.

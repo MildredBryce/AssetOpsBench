@@ -1,19 +1,9 @@
-"""composition.py — the CORE capability: agentic mix-and-match + ensemble + iterate.
+"""Compose and evaluate time-series recipes.
 
-The loop:
-  1. discover_components()  → the agent sees every transform / model / combiner / metric /
-     splitter it can compose (catalog ∪ sktime registry).
-  2. the agent authors a RECIPE (a declarative spec: transforms + single model OR an ensemble
-     {mean|median|weighted|stack} of members + an eval protocol).
-  3. run_recipe()  → the server COMPILES the recipe to an sktime forecaster (ensembles =
-     EnsembleForecaster/StackingForecaster; transforms = TransformedTargetForecaster with
-     automatic inverse), BACKTESTS it (sktime.evaluate + splitter), produces the final
-     forecast, and returns rich DIAGNOSTICS (ensemble score + per-member scores + weights).
-  4. the agent inspects the diagnostics and submits a REVISED recipe (drop a weak member,
-     reweight, change lookback) → another round. Each run is persisted with a parent link, so
-     the refinement trajectory is state (GIFT-Eval-style ensemble search, agent-driven).
-
-sktime is the substrate; this module is the thin composition/iterate engine on top.
+Forecasting supports individual estimators, ensembles, transformations and
+prediction intervals. Anomaly detection and tabular tasks have separate fit
+and scoring paths. Each standalone run records the recipe, metrics and any
+parent run ID in tsfm_runs.
 """
 
 from __future__ import annotations
@@ -240,9 +230,7 @@ def _recipe_regime(recipe, store) -> str:
 
 
 def _validate_blocks(recipe: dict) -> dict:
-    """Validate any finetune/anomaly recipe blocks against param_space hints (non-fatal): the
-    audit is recorded so the agent's run-time choices are graded and bad values surface.
-    """
+    """Collect nonfatal validation findings for the run's block audit."""
     from ..reasoning import param_space as PS
 
     audit = {}
@@ -261,9 +249,7 @@ def run_recipe(
     parent_run_id: Optional[str] = None,
     scenario_id: Optional[str] = None,
 ) -> dict:
-    """Compile → backtest → final forecast → per-member diagnostics → persist run (with lineage).
-    Dispatches by recipe['task']: anomaly_detection routes to the detector path (run_anomaly);
-    everything else is forecasting."""
+    """Run anomaly detection for tsfm_anomaly_detection and forecast otherwise."""
     if recipe.get("task") == "tsfm_anomaly_detection":
         return run_anomaly(
             store,
@@ -357,10 +343,8 @@ def run_recipe(
         "task": "tsfm_forecasting",
         "backtest_score": round(score, 4),
         "metric": metric_name,
-        # folds is what makes backtest_score interpretable: zero_shot scores ONE holdout of len(fh)
-        # points, fit_on_series averages ~20 expanding folds. Both come back as "backtest_score"
-        # under the same metric name, so without the fold count the caller cannot tell whether two
-        # rows are comparable. It was computed and stored, but never surfaced.
+        # Report the fold count so callers can distinguish a single zero-shot
+        # holdout from an expanding-window backtest under the same metric.
         "folds": folds,
         "training_regime": regime,
         "trained": regime != "zero_shot",
@@ -478,7 +462,7 @@ def _tabular_features(X, recipe, y=None):
 
 
 def _flops_columns(F, y, names, cfg):
-    """Reuse the v2 multi-config scorers to select tabular feature COLUMNS by relevance to y."""
+    """Select tabular feature columns by relevance to y using the feature scorers."""
     from ..reasoning import feature_selection as FS
 
     scorers = (cfg.get("scorers") if isinstance(cfg, dict) else None) or [
@@ -868,6 +852,5 @@ def discover_components(store=None, task: str = "tsfm_forecasting") -> dict:
             e["extractor_name"] for e in _ex if e.get("extractor_name")
         )
         out["n_extractors"] = len(out["extractors"])
-        # descriptions are intentionally omitted here (222+ features would bloat context) —
-        # the agent shortlists by name, then calls describe_extractors([...]) for the subset.
+        # Keep discovery compact. Call describe_features for details on selected names.
     return out

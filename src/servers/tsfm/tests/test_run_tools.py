@@ -193,7 +193,7 @@ def test_list_results_reads_the_ledger():
     assert "error" in call("get_result", {"task_type": "tsfm_forecasting", "result_id": "nope"})
 
 
-# ---- recipe_template: the contract must be TRUE, so every example is executed ----
+# ---- recipe_template examples and catalog substitution ----
 def test_recipe_template_returns_the_contract():
     t = call("recipe_template", {})
     assert t["task_choices"] and t["estimator_spec"] and t["optional_blocks"]
@@ -210,7 +210,7 @@ def test_recipe_template_documents_the_finetune_persistence_pair():
 
 
 def test_every_forecast_example_actually_runs():
-    """A template that lies is worse than none: run each example as-is."""
+    """Run the inline forecast and anomaly detector examples as provided."""
     t = call("recipe_template", {})
     ref = _series(n=240, asset="tmpl")
     for name in ["forecast_inline_estimator", "anomaly_detection"]:
