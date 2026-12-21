@@ -18,7 +18,7 @@ This directory preserves the project’s public research, datasets, learning res
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | **15** | **6** | **5 + 1** | **2** | **2,654 / last month** | **4** |
 
-*November 9, 2026 snapshot. ¹ Core research table, including accepted papers and preprints. ² Across three Hugging Face dataset repositories. ³ In the listed academic-project directory. [Sources and counting rules](../METRICS.md).*
+*November 9, 2026 snapshot. ¹ Core research table, including accepted papers and preprints. ² Across three Hugging Face dataset repositories. ³ In the listed academic-project directory. [Sources and counting rules](public-resources/metrics.md).*
 
 Industrial intelligence begins with a practical question: **can an AI agent turn operational evidence into a reliable next step?**
 
@@ -38,9 +38,9 @@ AssetOpsBench brings that question into a reproducible environment. It connects 
 
 **Beyond benchmark runs:** [whatmodel](https://github.com/jakemanger/whatmodel/blob/2769f5ba536d5d78fc70a772048512471a499802/pages/model/gpt-5.md) and [BenchmarkList](https://benchmarklist.com/benchmarks/diagnosticiq_a_benchmark_for_llm_based_industrial_maintenance_action_recommendation_from_symbolic_rules/) reuse published DiagnosticIQ results; [Mercor maps AOB and PHMForge](https://www.mercor.com/research/labor-index/benchmark-map/benchmarks/) to economic work.
 
-*Sources checked November 10, 2026. [Reuse stories and source evidence →](../RESEARCH_USE.md) · [Metric definitions →](../METRICS.md#verified-reuse-highlights)*
+*Sources checked November 10, 2026. [Reuse stories and source evidence →](public-resources/research-use.md) · [Metric definitions →](public-resources/metrics.md#verified-reuse-highlights)*
 
-**Research reach:** Cited in [IndustryBench](https://arxiv.org/html/2605.10267v1#S2), [Confucius](https://minlanyu.seas.harvard.edu/writeup/sigcomm25.pdf) (Minlan Yu and Soudeh Ghorbani), and [FORGE](https://aclanthology.org/2026.findings-emnlp.888/) (Dacheng Tao). These are citations, separate from dataset reuse. [More research stories and sources →](../RESEARCH_USE.md)
+**Research reach:** Cited in [IndustryBench](https://arxiv.org/html/2605.10267v1#S2), [Confucius](https://minlanyu.seas.harvard.edu/writeup/sigcomm25.pdf) (Minlan Yu and Soudeh Ghorbani), and [FORGE](https://aclanthology.org/2026.findings-emnlp.888/) (Dacheng Tao). These are citations, separate from dataset reuse. [More research stories and sources →](public-resources/research-use.md)
 
 > **In the community:** Discussed by [LG AI Research](https://www.lgresearch.ai/blog/view?seq=633), featured in the [Codabench 2025 newsletter](https://docs.codabench.org/v1.24/Newsletters_Archive/CodaLab-in-2025/) and [The AI Report on KDnuggets](https://ai-report.kdnuggets.com/p/gemini-reads-your-mind-now), with discussions spanning [ACL Birds of a Feather](https://luma.com/jxdjefmv), [NeurIPS](https://neurips.cc/virtual/2025/loc/san-diego/social/129335), and [AAAI evaluation science](https://bench-to-evidence.github.io/).
 
@@ -51,8 +51,8 @@ AssetOpsBench brings that question into a reproducible environment. It connects 
 | Explore | What you will find | Start here |
 | :--- | :--- | :--- |
 | **Datasets & benchmarks** | Operational scenarios, sensor–failure questions, and evaluation resources | [AssetOpsBench data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [FailureSensorIQ data](https://huggingface.co/datasets/ibm-research/FailureSensorIQ) |
-| **Tools & integrations** | Domain tools exposed through MCP for industrial workflows | [MCP server reference](../docs/mcp-servers.md) |
-| **Pipelines & orchestration** | Agent execution, planning, and evaluation workflows | [Harbor setup](../docs/harbor-runtime.md) · [Contributor instructions](../INSTRUCTIONS.md) |
+| **Tools & integrations** | Domain tools exposed through MCP for industrial workflows | [MCP server reference](mcp-servers.md) |
+| **Pipelines & orchestration** | Agent execution, planning, and evaluation workflows | [Harbor setup](harbor-runtime.md) · [Contributor instructions](../CONTRIBUTING.md) |
 | **Papers & research** | Benchmark design, industrial reasoning, retrieval, planning, and deployed systems | [Research portfolio](#research-portfolio) |
 | **Tutorials & learning** | Guided labs, notebooks, technical material, and conference tutorials | [Learning resources](#learn-by-building) |
 | **Seminars & events** | Talks, workshops, demonstrations, and community gatherings | [Events and challenges](#events-and-challenges) |
@@ -65,7 +65,7 @@ AssetOpsBench brings that question into a reproducible environment. It connects 
 
 ## Quick Start
 
-Use the [main README](../README.md#quick-start) and [Harbor runtime guide](../docs/harbor-runtime.md) for the current installation and execution workflow. Task packages, data and model resources are supplied separately.
+Use the [main README](../README.md#quick-start) and [Harbor runtime guide](harbor-runtime.md) for the current installation and execution workflow. Task packages, data and model resources are supplied separately.
 
 Public learning environments include the [Hugging Face playground](https://huggingface.co/spaces/ibm-research/AssetOps-Bench) and [Colab notebook](https://colab.research.google.com/github/IBM/AssetOpsBench/blob/main-0.x/notebook/LLM_Agent.ipynb). These resources retain their own release and runtime scope.
 
@@ -73,7 +73,7 @@ Publication-specific code is maintained on branches including [`IndustryAssetEQA
 
 ## From operational evidence to evaluated action
 
-The current repository exposes five domain MCP servers—**IoT, failure modes, time-series analysis, work orders, and vibration**—plus shared utilities. Harbor now provides execution and orchestration, with an [optional native Stirrup adapter](../agents/stirrup_agent/README.md). Earlier Plan Execute, Deep Agent, Claude Agent, OpenAI Agent, [Stirrup](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/stirrup-agent.md), and [OpenCode](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/opencode-agent.md) implementations are historical references. Explore current interfaces in the [repository](https://github.com/IBM/AssetOpsBench), [server documentation](../docs/mcp-servers.md) and [Harbor setup guide](../docs/harbor-runtime.md).
+The current repository exposes five domain MCP servers—**IoT, failure modes, time-series analysis, work orders, and vibration**—plus shared utilities. Harbor now provides execution and orchestration, with an [optional native Stirrup adapter](../agents/stirrup_agent/README.md). Earlier Plan Execute, Deep Agent, Claude Agent, OpenAI Agent, [Stirrup](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/stirrup-agent.md), and [OpenCode](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/opencode-agent.md) implementations are historical references. Explore current interfaces in the [repository](https://github.com/IBM/AssetOpsBench), [server documentation](mcp-servers.md) and [Harbor setup guide](harbor-runtime.md).
 
 Together, these components support a research workflow:
 
@@ -124,7 +124,7 @@ The team has [announced NeurIPS 2026 acceptance for DiagnosticIQ and PHMForge](h
 
 ## Research impact: datasets in use
 
-Explore the [reuse stories and released artifacts](../RESEARCH_USE.md), [academic extensions](../docs/university-projects.md), and [citation audit](../CITATION_AUDIT.md). The register distinguishes external experiments, connected research, company reports, and citations, with versions and evidence for each claim.
+Explore the [reuse stories and released artifacts](public-resources/research-use.md), [academic extensions](university-projects.md), and [citation audit](public-resources/citation-audit.md). The register distinguishes external experiments, connected research, company reports, and citations, with versions and evidence for each claim.
 
 ## Research portfolio
 
@@ -166,7 +166,7 @@ The portfolio below brings together AssetOpsBench and related work from its team
 
 **Explore the underlying techniques.** Study the [ReActXen IoT agent tutorial](https://github.com/IBM/ReActXen/blob/main/docs/tutorial/ReActXen_IoT_Agent_EMNLP_2025.pdf), [FailureSensorIQ evaluation code](https://github.com/IBM/FailureSensorIQ), and [AssetOpsBench technical material](https://github.com/IBM/AssetOpsBench/blob/main/docs/tutorial/AssetOpsBench_Technical_Material.pdf).
 
-**Connect research to implementation.** Follow the [Harbor setup guide](../docs/harbor-runtime.md) and [contributor instructions](../INSTRUCTIONS.md), select a task and agent, and retain their configuration alongside your results.
+**Connect research to implementation.** Follow the [Harbor setup guide](harbor-runtime.md) and [contributor instructions](../CONTRIBUTING.md), select a task and agent, and retain their configuration alongside your results.
 
 ## Leaderboards
 
@@ -178,7 +178,7 @@ The portfolio below brings together AssetOpsBench and related work from its team
 | **DiagnosticIQ research leaderboard** | Maintenance-action recommendation and variant robustness; published tables rather than a verified standalone live service | [Paper and score definitions](https://arxiv.org/html/2605.08614v2#S5.SS1) |
 | **PHMForge research comparisons** | Framework/model configurations on PHM scenarios; the paper reports a public leaderboard | [Paper](https://arxiv.org/abs/2604.01532) · [Dataset release](https://huggingface.co/datasets/ibm-research/PHMForge) |
 | **CODS competition rankings** | Submitted systems evaluated in planning and execution tracks, including public and hidden evaluation | [Codabench competition](https://www.codabench.org/competitions/10206/) · [Results analysis](https://arxiv.org/abs/2605.08518) |
-| **Reproducible tutorial leaderboard** | Agent outputs evaluated against static scenario data in a guided workflow | [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) · [Task verification guide](../docs/harbor-runtime.md#task-verification) |
+| **Reproducible tutorial leaderboard** | Agent outputs evaluated against static scenario data in a guided workflow | [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) · [Task verification guide](harbor-runtime.md#task-verification) |
 
 Read scores alongside the dataset revision, model configuration, track, and scoring protocol. The [CODS retrospective](https://arxiv.org/abs/2605.08518) shows why: public scores and hidden execution scores had a correlation of −0.13 in its analyzed sample, and changing the scaling of one composite-score term would exchange the top two teams. A ranking is meaningful only with its measurement context.
 
@@ -251,10 +251,10 @@ This gives evaluation science a visible place in the ecosystem: connecting scena
 
 | University | Listed project areas | Explore |
 | :--- | :--- | :--- |
-| **Columbia University** | HPML research projects, pipeline optimization, visual inspection, reusable skills, and PHM | [Instructor account](https://kaoutarelmaghraoui.com/blog/hpml-industrial-mentorship-arxiv/) · [Project directory](../docs/university-projects.md) |
+| **Columbia University** | HPML research projects, pipeline optimization, visual inspection, reusable skills, and PHM | [Instructor account](https://kaoutarelmaghraoui.com/blog/hpml-industrial-mentorship-arxiv/) · [Project directory](university-projects.md) |
 | **University at Albany** | SPIN: structured planning and execution efficiency | [Paper](https://arxiv.org/abs/2605.14051) |
-| **Binghamton University** | Confidence-aware coordination and abstention | [Project directory](../docs/university-projects.md) |
-| **University of Technology Sydney** | Agentic workflows for naval operations and maintenance | [Project directory](../docs/university-projects.md) |
+| **Binghamton University** | Confidence-aware coordination and abstention | [Project directory](university-projects.md) |
+| **University of Technology Sydney** | Agentic workflows for naval operations and maintenance | [Project directory](university-projects.md) |
 
 These names identify affiliations of listed projects; the directory is not an institutional endorsement or a complete count of every academic affiliation in the research portfolio.
 
@@ -268,7 +268,7 @@ AssetOpsBench also provides a foundation for collaborative research. These linke
 | Conversational operations | [Towards Multi-Turn Dialog Systems for Industrial Asset Operations and Maintenance](https://arxiv.org/abs/2605.24953) |
 | Knowledge infrastructure | [Knowledge Graphs as the Missing Data Layer for LLM-Based Industrial Asset Operations](https://arxiv.org/abs/2605.26874) |
 
-The broader [project directory](../docs/university-projects.md) includes work on visual inspection, battery analytics, skills and knowledge plugins, smaller models, time-series performance, and additional industrial domains.
+The broader [project directory](university-projects.md) includes work on visual inspection, battery analytics, skills and knowledge plugins, smaller models, time-series performance, and additional industrial domains.
 
 ## Around the community
 
@@ -299,7 +299,7 @@ These are attributed perspectives, not validation of every claim they contain. R
 
 ### Academic collaborators and extension contributors
 
-For named course mentors, project participants, and benchmark co-authors, see the [contribution records](../docs/university-projects.md#named-contributions-and-evidence). External research use and citations are documented separately in the [research-use register](../RESEARCH_USE.md).
+For named course mentors, project participants, and benchmark co-authors, see the [contribution records](university-projects.md#named-contributions-and-evidence). External research use and citations are documented separately in the [research-use register](public-resources/research-use.md).
 
 ### Education and practitioner perspectives
 
@@ -318,7 +318,7 @@ The team also communicates directly through the Codabench community forum:
 
 These posts document team outreach. Community research extensions appear in the project directory above; they provide a further view of how others build on the ecosystem.
 
-See the [coverage and events inventory](../COVERAGE_AND_EVENTS.md) for additional media mentions, conference records, directories, attribution notes, and unresolved leads.
+See the [coverage and events inventory](public-resources/coverage-and-events.md) for additional media mentions, conference records, directories, attribution notes, and unresolved leads.
 
 ## Bring your next industrial AI idea
 
@@ -345,10 +345,10 @@ We are expanding **AssetOpsBench** to cover a broader range of industrial challe
 
 **How to contribute:**
 
-1. **Define** your scenario following our [Utterance Guideline](../docs/guideline/utterance_design_guideline.md) and [Ground Truth Guideline](../docs/guideline/ground_truth_design_guideline.md)
+1. **Define** your scenario following our [Utterance Guideline](guideline/utterance_design_guideline.md) and [Ground Truth Guideline](guideline/ground_truth_design_guideline.md)
 2. **Explore** the [Hugging Face dataset](https://huggingface.co/datasets/ibm-research/AssetOpsBench) for examples
-   - For external public sources and starter asset-class mappings, see [External Industrial Dataset Guide](../docs/external-industrial-datasets.md)
-3. **Propose** the scenario in a documentation PR or a [new issue](https://github.com/ibm-foundation/AssetOpsBench/issues/new) with the `new-scenario` label. Describe how an [independent verifier](../docs/harbor-runtime.md#task-verification) would check the result. Keep task packages and datasets separate from [runtime pull requests](../CONTRIBUTING.md).
+   - For external public sources and starter asset-class mappings, see [External Industrial Dataset Guide](external-industrial-datasets.md)
+3. **Propose** the scenario in a documentation PR or a [new issue](https://github.com/ibm-foundation/AssetOpsBench/issues/new) with the `new-scenario` label. Describe how an [independent verifier](harbor-runtime.md#task-verification) would check the result. Keep task packages and datasets separate from [runtime pull requests](../CONTRIBUTING.md).
 4. **Contact us** with questions:
    - Dhaval Patel — [pateldha@us.ibm.com](mailto:pateldha@us.ibm.com)
    - Shuxin Lin — [shuxin.lin@ibm.com](mailto:shuxin.lin@ibm.com)

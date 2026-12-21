@@ -2,6 +2,11 @@
 
 # AssetOpsBench
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/branding/assetopsbench-logo-dark.svg">
+  <img src="docs/branding/assetopsbench-logo-light.svg" alt="AssetOpsBench" width="500">
+</picture>
+
 **Build. Evaluate. Advance industrial AI agents.**
 
 [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [Documentation](docs/README.md) · [Research and community](docs/research-and-community.md)
@@ -120,7 +125,7 @@ Visit the [community directory](docs/research-and-community.md#around-the-commun
 
 ## Contributing
 
-We welcome industrial workflow proposals, reproducible integrations, documentation improvements and bug reports. Start with [CONTRIBUTING.md](CONTRIBUTING.md), [contributor instructions](INSTRUCTIONS.md) or [open an issue](https://github.com/ibm-foundation/AssetOpsBench/issues).
+We welcome industrial workflow proposals, reproducible integrations, documentation improvements and bug reports. Start with [the contributing guide](CONTRIBUTING.md) or [open an issue](https://github.com/ibm-foundation/AssetOpsBench/issues).
 
 For scenario ideas, see the [contribution guidance and contacts](docs/research-and-community.md#call-for-scenario-contribution). Keep task packages and datasets separate from runtime pull requests.
 
