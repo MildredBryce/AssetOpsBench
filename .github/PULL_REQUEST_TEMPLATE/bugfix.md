@@ -8,7 +8,7 @@
 - Fixes: #
 
 ## Verification Steps
-1. Run checks relevant to this change using [the Harbor guide](../../docs/harbor-runtime.md#verify); scientific tests need their optional environment/image.
+1. Run checks relevant to this change using [the Harbor guide](../../docs/harbor-runtime.md#verify-the-runtime); scientific tests need their optional environment/image.
 2. Describe any manual verification performed:
 
 ## Checklist

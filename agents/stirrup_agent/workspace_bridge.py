@@ -1,6 +1,6 @@
 """Lossless MCP spill with durable Harbor workspaces and bounded previews.
 
-Unknown tools are never cached; failed persistence never returns a large payload inline.
+Only explicitly listed tools can reuse cached artifacts. A failed write stops the call.
 """
 
 from __future__ import annotations
@@ -180,7 +180,7 @@ class WorkspaceBridgedMCPToolProvider(MCPToolProvider):
             return False
 
     def get_all_tools(self):
-        # The stock Stirrup0.2.1 provider discards MCP isError; preserve it here.
+        # Preserve MCP isError, which the Stirrup 0.2.1 provider discards.
         tools = []
         for server, descriptions in self._tools.items():
             for info in descriptions:
@@ -241,7 +241,7 @@ class WorkspaceBridgedMCPToolProvider(MCPToolProvider):
 
         return Tool(
             name="read_mcp_artifact",
-            description="Read at most8192 bytes from a previously spilled MCP result. Prefer code for aggregation; do not reconstruct whole datasets in conversation.",
+            description="Preview up to 8192 bytes of a saved MCP result. Use code for aggregation when enabled.",
             parameters=PreviewParams,
             executor=preview,
         )

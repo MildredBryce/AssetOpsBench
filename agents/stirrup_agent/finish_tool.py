@@ -10,7 +10,7 @@ from stirrup.core.models import Tool, ToolResult, ToolUseCountMetadata
 class TaskFinishParams(BaseModel):
     answer: str | None = Field(
         default=None,
-        description="Complete user-facing answer when answering directly. Do not put it in reason. File-based tasks may omit it after writing the required files.",
+        description="Provide the user-facing answer here. Required when the shell is disabled or answer_path is set.",
     )
     reason: str = Field(
         default="",
@@ -18,7 +18,7 @@ class TaskFinishParams(BaseModel):
     )
     paths: list[str] = Field(
         default_factory=list,
-        description="Existing durable task output files, using absolute task paths. Temporary code files must be copied before finishing.",
+        description="Report existing files in the allowed output directories. Use absolute task paths for deliverables.",
     )
 
     @field_validator("answer")
@@ -61,7 +61,7 @@ def build_finish_tool(
                 workspace = getattr(getattr(state, "exec_env", None), "temp_dir", None)
                 if workspace is not None:
                     p = Path(workspace) / p
-            # Native outputs are durable, absolute files rather than code-temp paths.
+            # Resolve each file before checking the task roots and retained code workspace.
             if (
                 not p.is_absolute()
                 or not any(

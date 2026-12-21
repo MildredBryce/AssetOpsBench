@@ -40,7 +40,7 @@ except ImportError:  # uploaded script runs directly inside the task container
 
 
 class TaskCommand(CodeExecutionParams):
-    # Code runs in main; relative files are temporary, shared files are explicit.
+    # Relative files stay in the logged code workspace. Use shared paths for other services.
     cmd: str = Field(
         description="Shell command inside the task container. Follow task output paths. Use /workspace-share/inputs for files consumed by sidecars and exact paths from MCP artifact handles."
     )

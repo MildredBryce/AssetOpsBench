@@ -1,8 +1,5 @@
-# Blocks NEW data files (csv/json/etc.) added under src/couchdb/ or any
-# subfolder, unless their path is listed in src/couchdb/.allowed_datafiles.
-# To permit a new data file, add its path to that allowlist in the same PR.
-# Uses only actions/checkout (GitHub-created) so it runs under the IBM org
-# action policy. Place at: .github/workflows/guard-couchdb-data.yml
+# check_task_data.py checks new data files under the paths below against
+# src/couchdb/.allowed_datafiles. The runtime release guard runs separately.
 name: Guard couchdb data files
 
 on:
