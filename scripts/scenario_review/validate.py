@@ -23,11 +23,90 @@ class ValidationFailure(ValueError):
         self.category, self.stage = category, stage
 
 
+# Allowlists: a Compose setting nobody has reviewed is rejected rather than silently accepted.
+COMPOSE_KEYS = {"name", "version", "services", "networks", "volumes"}
+SERVICE_KEYS = {
+    "image", "platform", "pull_policy", "build", "command", "entrypoint", "environment", "working_dir",
+    "user", "hostname", "labels", "init", "tty", "stdin_open", "restart", "stop_signal", "stop_grace_period",
+    "depends_on", "healthcheck", "expose", "networks", "network_mode", "volumes", "tmpfs", "shm_size",
+    "read_only", "cap_drop", "cap_add", "security_opt", "sysctls", "ulimits", "cpus", "mem_limit", "pids_limit"}
+BUILD_KEYS = {"context", "dockerfile", "dockerfile_inline", "args", "target"}
+NETWORK_KEYS = {"driver", "internal", "ipam", "enable_ipv6", "labels"}
+VOLUME_KEYS = {"driver", "labels"}
+# Docker grants these by default, so restoring one after cap_drop adds no privilege.
+DEFAULT_CAPABILITIES = {
+    "AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD", "NET_BIND_SERVICE",
+    "NET_RAW", "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT"}
+HARDENING_OPTIONS = {"no-new-privileges", "no-new-privileges:true"}
+VOLUME_NAME = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def check_settings(settings, allowed, label):
+    if not isinstance(settings, dict):
+        raise ValueError(f"Malformed Compose {label} definition")
+    unknown = [k for k, v in settings.items() if v and k not in allowed and not str(k).startswith("x-")]
+    if unknown:
+        # Name ordinary setting names only; other contributed text stays out of the uploaded summary.
+        names = sorted(k for k in unknown if isinstance(k, str) and re.fullmatch(r"[a-z_]{1,32}", k))
+        raise ValueError(f"Compose {label} settings need specialist review: " + (", ".join(names) or "unrecognized"))
+
+
+def require_literal(value, label):
+    # This reads raw YAML, but Compose substitutes ${VAR} later from the host and task environment.
+    if "$" in str(value):
+        raise ValueError(f"Compose {label} must be literal, without variable interpolation")
+
+
+def check_compose(file, environment):
+    """Reject Compose settings that reach the host, other projects or files outside environment/."""
+    import yaml
+
+    compose = yaml.safe_load(file.read_text()) or {}
+    check_settings(compose, COMPOSE_KEYS, "top-level")
+    networks, volumes = compose.get("networks") or {}, compose.get("volumes") or {}
+    require_literal([networks, volumes], "networks and volumes")
+    for network in networks.values():
+        check_settings(network or {}, NETWORK_KEYS, "network")
+        if (network or {}).get("driver", "bridge") != "bridge":
+            raise ValueError("Only project-scoped bridge networks are allowed")
+    for volume in volumes.values():
+        check_settings(volume or {}, VOLUME_KEYS, "volume")
+        if (volume or {}).get("driver", "local") != "local":
+            raise ValueError("Only project-scoped local volumes are allowed")
+    for service in (compose.get("services") or {}).values():
+        check_settings(service, SERVICE_KEYS, "service")
+        capabilities = {str(c).upper().removeprefix("CAP_") for c in service.get("cap_add") or []}
+        if not capabilities <= DEFAULT_CAPABILITIES or not set(service.get("security_opt") or []) <= HARDENING_OPTIONS:
+            raise ValueError("Compose privileges beyond Docker's defaults need specialist review")
+        mode = service.get("network_mode")
+        if mode is not None and not re.fullmatch(r"none|service:[A-Za-z0-9_.-]+", str(mode)):
+            raise ValueError("Compose network_mode must be none or a service in this task")
+        build = service.get("build")
+        if build is not None:
+            build = {"context": build} if isinstance(build, str) else build
+            check_settings(build, BUILD_KEYS, "build")
+            context, dockerfile = build.get("context", "."), build.get("dockerfile", "Dockerfile")
+            require_literal([context, dockerfile], "build paths")
+            context = (file.parent / context).resolve()
+            # The task root is too wide: it would put solution/ and tests/ in the agent's build context.
+            if (not context.is_dir() or not context.is_relative_to(environment) or
+                    not (context / dockerfile).resolve().is_relative_to(environment)):
+                raise ValueError("Compose build context and Dockerfile must stay inside environment/")
+        mounts = service.get("volumes") or []
+        require_literal(mounts, "mounts")
+        for mount in mounts:
+            # Named task-owned volumes and anonymous container paths are supported; host binds are not.
+            if isinstance(mount, dict):
+                allowed = mount.get("type") == "volume" and VOLUME_NAME.fullmatch(mount.get("source") or "anonymous")
+            else:
+                allowed = ":" not in mount or VOLUME_NAME.fullmatch(mount.split(":", 1)[0])
+            if not allowed:
+                raise ValueError("Host mounts are not allowed in this lane")
+
 
 def inspect_task(task_path, proposal, source_root=None):
     from harbor.models.task.task import Task
     from harbor.models.task.config import TaskConfig
-    import yaml
 
     if type(proposal) is not int or proposal < 1:
         raise ValueError("Proposal must be a positive issue number")
@@ -47,6 +126,8 @@ def inspect_task(task_path, proposal, source_root=None):
         raise ValueError("Unrecognized top-level task.toml fields")
     if raw.get("schema_version") != "1.4":
         raise ValueError("Explicit schema_version 1.4 is required")
+    if raw.get("steps"):
+        raise ValueError("Multi-step tasks need a separately approved validation lane")
     meta = raw.get("metadata", {})
     if meta.get("access") != "public" or type(meta.get("approval_issue")) is not int or meta["approval_issue"] != proposal:
         raise ValueError("Public access and matching approved-proposal metadata are required")
@@ -59,8 +140,13 @@ def inspect_task(task_path, proposal, source_root=None):
     verifier = raw.get("verifier", {})
     if verifier.get("environment_mode") != "separate":
         raise ValueError("Separate verifier is required")
-    if verifier.get("environment", {}).get("network_mode") != "no-network":
+    # Harbor lets [verifier].network_mode override [verifier.environment] while grading runs.
+    if (verifier.get("environment", {}).get("network_mode") != "no-network" or
+            verifier.get("network_mode", "no-network") != "no-network"):
         raise ValueError("Verifier must explicitly disable its network")
+    # Harbor builds the separate verifier from tests/, including a Compose file placed there.
+    if any(p.name.lower() == "docker-compose.yaml" for p in (task_path / "tests").iterdir()):
+        raise ValueError("The verifier must use tests/Dockerfile only, without a Compose file")
     artifacts = raw.get("artifacts", [])
     if not artifacts:
         raise ValueError("Declare verification artifacts at top level")
@@ -95,45 +181,9 @@ def inspect_task(task_path, proposal, source_root=None):
     for file in (task_path / "environment").rglob("*"):
         if any(part in {"tests", "solution", ".git", ".ssh", ".aws"} for part in file.relative_to(task_path).parts) or forbidden.search(file.name):
             raise ValueError("Possible reference/credential material in the agent context")
-    for file in (task_path / "environment").glob("*compose*.y*ml"):
-        compose = yaml.safe_load(file.read_text()) or {}
-        if compose.get("include") or compose.get("secrets") or compose.get("configs"):
-            raise ValueError("Compose imports and host-sourced configs need specialist review")
-        for network in compose.get("networks", {}).values():
-            if isinstance(network, dict) and (network.get("external") or network.get("name") or network.get("driver") == "host"):
-                raise ValueError("External/host networks are not allowed")
-        for service in compose.get("services", {}).values():
-            if service.get("extends") or service.get("secrets") or service.get("configs") or service.get("security_opt"):
-                raise ValueError("Compose imports and security overrides need specialist review")
-            build = service.get("build")
-            if build:
-                context = build if isinstance(build, str) else build.get("context", ".")
-                context_path = (file.parent / context).resolve()
-                if not context_path.is_relative_to(task_path.resolve()) or not context_path.is_dir():
-                    raise ValueError("Compose build context escapes the task or is unavailable")
-                if isinstance(build, dict):
-                    if any(build.get(k) for k in ("additional_contexts", "secrets", "ssh", "privileged", "entitlements")):
-                        raise ValueError("Compose build privileges/host inputs need specialist review")
-                    dockerfile = build.get("dockerfile", "Dockerfile")
-                    if not (context_path / dockerfile).resolve().is_relative_to(task_path.resolve()):
-                        raise ValueError("Compose Dockerfile escapes the task")
-            if any(service.get(k) for k in ("privileged", "devices", "cap_add", "pid", "ipc", "userns_mode", "volumes_from", "env_file")):
-                raise ValueError("Compose isolation settings require specialist review")
-            if service.get("network_mode") == "host" or service.get("ports"):
-                raise ValueError("Host networking/port publication is not allowed in this lane")
-            for mount in service.get("volumes", []):
-                # Named task-owned volumes and anonymous container paths are supported; host binds are not.
-                if isinstance(mount, dict):
-                    if mount.get("type") != "volume":
-                        raise ValueError("Host mounts are not allowed in this lane")
-                elif ":" in mount and not re.fullmatch(r"[A-Za-z0-9_-]+", mount.split(":", 1)[0]):
-                    raise ValueError("Host mounts are not allowed in this lane")
-        for volume in compose.get("volumes", {}).values():
-            if volume is not None and not isinstance(volume, dict):
-                raise ValueError("Malformed Compose volume definition")
-            if isinstance(volume, dict) and (any(volume.get(k) for k in ("external", "name", "driver_opts")) or
-                                             volume.get("driver", "local") != "local"):
-                raise ValueError("Only project-scoped local volumes without driver options are allowed")
+    environment = (task_path / "environment").resolve()
+    for file in environment.glob("*compose*.y*ml", case_sensitive=False):
+        check_compose(file, environment)
     # Native loader validates config, artifacts and input/test paths. No task script is executed here.
     task = Task(task_path)
     return {"schema": "aob.scenario-validation.v1", "static": "passed", "proposal": proposal,

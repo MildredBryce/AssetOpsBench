@@ -103,6 +103,80 @@ class PackageChecks(unittest.TestCase):
         (self.root / 'environment/docker-compose.yaml').write_text('services:\n  main:\n    volumes:\n      - exchange:/workspace-share\nvolumes:\n  exchange: {}\n')
         self.assertEqual(validate.inspect_task(self.root, 1)['static'], 'passed')
 
+    def compose(self, text, folder='environment'):
+        (self.root / folder / 'docker-compose.yaml').write_text(text)
+
+    def assert_rejected(self, message):
+        with self.assertRaisesRegex(ValueError, message): validate.inspect_task(self.root, 1)
+
+    def test_documented_isolation_topology_accepted(self):
+        reference = SCRIPTS.parents[1] / 'runtime/isolation/compose.yaml'
+        self.compose(reference.read_text())
+        self.assertEqual(validate.inspect_task(self.root, 1)['static'], 'passed')
+
+    def test_only_hardening_options_and_default_capabilities_accepted(self):
+        for setting in ['cap_add: [SYS_ADMIN]', 'cap_add: [CHOWN, ALL]', 'cap_add: ["${CAP}"]',
+                        'security_opt: ["seccomp:unconfined"]', 'security_opt: ["no-new-privileges:false"]']:
+            with self.subTest(setting):
+                self.compose('services:\n  main:\n    ' + setting + '\n')
+                self.assert_rejected("beyond Docker's defaults")
+
+    def test_agent_build_context_cannot_reach_solution_or_tests(self):
+        (self.root / 'environment/service').mkdir()
+        for build in ['..', '../solution', '../tests', '{context: .., dockerfile: environment/Dockerfile}',
+                      '{context: ., dockerfile: ../tests/Dockerfile}']:
+            with self.subTest(build):
+                self.compose('services:\n  main:\n    build: ' + build + '\n')
+                self.assert_rejected('inside environment/')
+        for build in ['.', './service', '{context: ., args: {BASE: "${BASE:-python}"}}']:
+            with self.subTest(build):
+                self.compose('services:\n  main:\n    build: ' + build + '\n')
+                self.assertEqual(validate.inspect_task(self.root, 1)['static'], 'passed')
+
+    def test_verifier_compose_file_rejected(self):
+        for name in ['docker-compose.yaml', 'Docker-Compose.yaml']:
+            with self.subTest(name):
+                file = self.root / 'tests' / name
+                file.write_text('services:\n  main:\n    privileged: true\n')
+                self.assert_rejected('without a Compose file')
+                file.unlink()
+
+    def test_verifier_phase_cannot_reenable_network(self):
+        original = (self.root / 'task.toml').read_text()
+        for override in ['network_mode = "public"', 'network_mode = "allowlist"\nallowed_hosts = ["example.com"]']:
+            with self.subTest(override):
+                (self.root / 'task.toml').write_text(original.replace('[verifier]\n', '[verifier]\n' + override + '\n'))
+                self.assert_rejected('disable its network')
+
+    def test_interpolated_isolation_settings_rejected(self):
+        for setting in ['volumes: ["${MNT}"]', 'volumes: ["${SRC:-data}:/data"]', 'volumes: ["\\x24{MNT}"]',
+                        'network_mode: ${MODE}', 'build: "${HOME}/.."', 'build: {context: ., dockerfile: "${FILE}"}']:
+            with self.subTest(setting):
+                self.compose('services:\n  main:\n    ' + setting + '\n')
+                self.assert_rejected('literal|network_mode')
+        self.compose('networks:\n  backend:\n    driver: ${DRIVER}\n')
+        self.assert_rejected('literal')
+
+    def test_unreviewed_compose_settings_rejected(self):
+        for setting in ['use_api_socket: true', 'provider: {type: /bin/sh}', 'privileged: true', 'pid: host',
+                        'devices: [/dev/kvm]', 'ports: ["80:80"]', 'extra_hosts: ["host:host-gateway"]',
+                        'post_start: [{command: id, privileged: true}]']:
+            with self.subTest(setting):
+                self.compose('services:\n  main:\n    ' + setting + '\n')
+                self.assert_rejected('specialist review: ' + setting.split(':')[0])
+        for mode in ['host', 'bridge', 'container:other']:
+            with self.subTest(mode):
+                self.compose('services:\n  main:\n    network_mode: ' + mode + '\n')
+                self.assert_rejected('network_mode')
+
+    def test_unrecognized_compose_text_not_echoed(self):
+        self.compose('services:\n  main:\n    "Source Secret Marker": 1\n')
+        self.assert_rejected('specialist review: unrecognized$')
+
+    def test_multi_step_task_rejected(self):
+        self.mutate('[agent]\n', '[[steps]]\nname = "one"\n[agent]\n')
+        self.assert_rejected('Multi-step')
+
 
 class ResultChecks(unittest.TestCase):
     def setUp(self):
