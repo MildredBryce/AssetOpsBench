@@ -80,6 +80,23 @@ Use another Harbor agent or the [optional Stirrup adapter](agents/stirrup_agent/
 
 For image builds, MCP configuration, file exchange and runtime checks, see the [runtime guide](docs/harbor-runtime.md).
 
+## Contributing
+
+> [!IMPORTANT]
+> **Help shape industrial agent evaluation.** Propose industrial workflows, MCP integrations and independently verifiable tasks.
+>
+> **Propose → Build → Validate → Review** · [Read the contribution guide →](CONTRIBUTING.md)
+
+> [!NOTE]
+> **AAAI-27 Bridge: From Agent Benchmarks to Deployment Evidence** · February 16–17, 2027, Montréal.
+>
+> [Program and participation details →](https://bench-to-evidence.github.io/) · Paper submissions closed December 7, 2026; check the event page for current participation information.
+
+We welcome industrial workflow proposals, reproducible integrations, documentation improvements and bug reports. Start with [the contributing guide](CONTRIBUTING.md) or [open an issue](https://github.com/ibm-foundation/AssetOpsBench/issues).
+
+For scenario ideas, see the [contribution guidance and contacts](docs/research-and-community.md#call-for-scenario-contribution). Keep task packages and datasets separate from runtime pull requests.
+
+
 ## Documentation
 
 | I want to… | Start here |
@@ -138,21 +155,6 @@ Visit the [community directory](docs/research-and-community.md#around-the-commun
 <a id="bring-your-next-industrial-ai-idea"></a>
 <a id="call-for-scenario-contribution"></a>
 
-## Contributing
-
-> [!IMPORTANT]
-> **Help shape industrial agent evaluation.** Propose industrial workflows, MCP integrations and independently verifiable tasks.
->
-> **Propose → Build → Validate → Review** · [Read the contribution guide →](CONTRIBUTING.md)
-
-> [!NOTE]
-> **AAAI-27 Bridge: From Agent Benchmarks to Deployment Evidence** · February 16–17, 2027, Montréal.
->
-> [Program and participation details →](https://bench-to-evidence.github.io/) · Paper submissions closed December 7, 2026; check the event page for current participation information.
-
-We welcome industrial workflow proposals, reproducible integrations, documentation improvements and bug reports. Start with [the contributing guide](CONTRIBUTING.md) or [open an issue](https://github.com/ibm-foundation/AssetOpsBench/issues).
-
-For scenario ideas, see the [contribution guidance and contacts](docs/research-and-community.md#call-for-scenario-contribution). Keep task packages and datasets separate from runtime pull requests.
 
 ## Team
 
