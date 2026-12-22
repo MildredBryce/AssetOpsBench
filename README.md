@@ -112,30 +112,6 @@ For scenario ideas, see the [contribution guidance and contacts](docs/research-a
 | Define task verification | [Task verification](docs/harbor-runtime.md#task-verification) |
 | Follow a guided industrial-agent lab | [KDD hands-on tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) |
 
-<a id="publications"></a>
-<a id="research-portfolio"></a>
-<a id="a-family-of-industrial-ai-benchmarks"></a>
-<a id="open-data-for-industrial-intelligence"></a>
-<a id="research-impact-datasets-in-use"></a>
-<a id="open-data-new-platforms-independent-reuse"></a>
-<a id="one-ecosystem-many-ways-to-contribute"></a>
-<a id="from-operational-evidence-to-evaluated-action"></a>
-
-## Research and public resources
-
-| Benchmark | Public resources |
-| --- | --- |
-| AssetOpsBench | [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) |
-| FailureSensorIQ | [Paper](https://arxiv.org/abs/2506.03278) · [Data](https://huggingface.co/datasets/ibm-research/FailureSensorIQ) |
-| DiagnosticIQ | [Paper](https://arxiv.org/abs/2605.08614) · [Data](https://www.kaggle.com/datasets/devindesilva1710/diagnosticiq-paper-rules) |
-| PHMForge | [Paper](https://arxiv.org/abs/2604.01532) · [Data](https://huggingface.co/datasets/ibm-research/PHMForge) · [Harbor adaptation](https://hub.harborframework.com/datasets/phmforge/phmforge) |
-| IoTBench / ReActXen | [Paper](https://aclanthology.org/2025.emnlp-industry.24/) · [Code](https://github.com/IBM/ReActXen) |
-| IndustryAssetEQA | [Paper](https://aclanthology.org/2026.acl-industry.49/) · [Code and data](https://github.com/IBM/AssetOpsBench/tree/IndustryAssetEQA/IndustryAssetEQA) |
-
-Each release has its own task and evaluation protocol. PHMForge’s Harbor adaptation works from data and has a different setup from its MCP-paper evaluation; compare scores within their stated release and protocol.
-
-The [research and community directory](docs/research-and-community.md) retains the full paper portfolio, public dataset links, tutorials, reuse records and dated project metrics.
-
 <a id="leaderboards"></a>
 <a id="competitions"></a>
 <a id="ai-competitions"></a>
@@ -177,7 +153,33 @@ Thanks to everyone who contributes to AssetOpsBench.
 
 [All contributor credits and contributions →](docs/research-and-community.md#contributors)
 
-## Citation and license
+<a id="publications"></a>
+<a id="research-portfolio"></a>
+<a id="a-family-of-industrial-ai-benchmarks"></a>
+<a id="open-data-for-industrial-intelligence"></a>
+<a id="research-impact-datasets-in-use"></a>
+<a id="open-data-new-platforms-independent-reuse"></a>
+<a id="one-ecosystem-many-ways-to-contribute"></a>
+<a id="from-operational-evidence-to-evaluated-action"></a>
+
+## Research and public resources
+
+| Benchmark | Public resources |
+| --- | --- |
+| AssetOpsBench | [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) |
+| FailureSensorIQ | [Paper](https://arxiv.org/abs/2506.03278) · [Data](https://huggingface.co/datasets/ibm-research/FailureSensorIQ) |
+| DiagnosticIQ | [Paper](https://arxiv.org/abs/2605.08614) · [Data](https://www.kaggle.com/datasets/devindesilva1710/diagnosticiq-paper-rules) |
+| PHMForge | [Paper](https://arxiv.org/abs/2604.01532) · [Data](https://huggingface.co/datasets/ibm-research/PHMForge) · [Harbor adaptation](https://hub.harborframework.com/datasets/phmforge/phmforge) |
+| IoTBench / ReActXen | [Paper](https://aclanthology.org/2025.emnlp-industry.24/) · [Code](https://github.com/IBM/ReActXen) |
+| IndustryAssetEQA | [Paper](https://aclanthology.org/2026.acl-industry.49/) · [Code and data](https://github.com/IBM/AssetOpsBench/tree/IndustryAssetEQA/IndustryAssetEQA) |
+
+Each release has its own task and evaluation protocol. PHMForge’s Harbor adaptation works from data and has a different setup from its MCP-paper evaluation; compare scores within their stated release and protocol.
+
+The [research and community directory](docs/research-and-community.md) retains the full paper portfolio, public dataset links, tutorials, reuse records and dated project metrics.
+
+<a id="citation-and-license"></a>
+
+## Cite Us
 
 Please cite the [AssetOpsBench paper](https://arxiv.org/abs/2506.03828) when using the published benchmark. Companion datasets and benchmarks have their own citation records, linked above. For published results, record the dataset revision, code version, model and evaluation protocol.
 
