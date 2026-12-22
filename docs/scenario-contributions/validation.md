@@ -22,6 +22,16 @@ proposal = 123
 
 This file is a source pointer, not a task package. Do not add source data, answers or trajectories. A maintainer checks the exact request PR head and referenced source, then applies `scenario-validation-approved`. The workflow listens only to that label event, not `opened` or `synchronize`; an author update requires removing and reapplying the label after review. Unrelated label events do not execute tasks. Use a dedicated request PR and close it after retaining review evidence; it need not be merged into the runtime repository. The workflow must already exist on the PR base before use. No validation request or label is created by this infrastructure change.
 
+## Fork-contributor and reviewer approval
+
+1. The contributor forks the runtime repository, creates a branch and adds only the public `.github/scenario-validation-request.toml` pointer. Open a PR to the maintainer-selected validation base; keep task packages in the separate public task repository. Do not change workflow or review-tool code in a validation-request PR.
+2. The reviewer inspects the entire PR diff, fork repository, exact head SHA, referenced task SHA/path and approved proposal. The workflow reads the manifest from the fork at that head SHA, not from the upstream repository. A new contributor must not be asked to grant secrets or a write token.
+3. GitHub may first require a maintainer to **Approve and run workflows** for a fork contributor. This is a separate platform gate from `proposal-approved` (scope) and `scenario-validation-approved` (execution). Inspect the full workflow diff before platform approval. Keep fork secrets and write-token access disabled; do not switch to `pull_request_target` to bypass this gate.
+4. With the inspected proposal approved, the maintainer applies `scenario-validation-approved` to the request PR. If a platform approval hold exists, clear it explicitly. If the label did not create a run, remove and reapply it after the hold is resolved; do not reuse results from another head.
+5. Check source summary identity (`request_repository`, `request_sha`, `proposal_repository`, source SHA/path), native controls and uploaded summaries. Match the reported request to the approved fork head. Changed heads require fresh inspection and a fresh label event, even when the old label remains attached.
+
+An actual fork-head control is tracked by [proposal #859](https://github.com/ibm-foundation/AssetOpsBench/issues/859) and [unmerged test PR #860](https://github.com/ibm-foundation/AssetOpsBench/pull/860), targeting the workflow feature branch rather than main. The signed-in account also has maintainer access: this exercises fork checkout/API/artifact behavior and reviewer-label approval, but does not establish that a first-time account's platform approval hold was exercised.
+
 ## Local use
 
 ```sh

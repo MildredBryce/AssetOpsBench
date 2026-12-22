@@ -278,6 +278,20 @@ class RequestChecks(unittest.TestCase):
         self.assertEqual(result['request_sha'],self.sha)
         self.assertEqual(result['proposal'],1)
 
+    def test_fork_request_is_read_at_fork_head_not_upstream(self):
+        calls = []
+        def get(path):
+            calls.append(path)
+            return self.request_getter(path)
+        report = public_source.check_request('contributor/runtime-fork', self.sha,
+                                             'maintainer/runtime', get=get)
+        self.assertIn('repos/contributor/runtime-fork/contents/.github/scenario-validation-request.toml?ref='+self.sha, calls)
+        self.assertIn('repos/maintainer/runtime/issues/1', calls)
+        self.assertFalse(any('/maintainer/runtime/contents/' in path for path in calls))
+        self.assertEqual(report['request_repository'], 'contributor/runtime-fork')
+        self.assertEqual(report['proposal_repository'], 'maintainer/runtime')
+        self.assertEqual(report['repository'], 'owner/source')
+
     def test_request_invalid_types_and_unknown_fields_rejected(self):
         original = self.manifest
         for text in [original+'extra = "ignored"\n', original.replace('proposal = 1','proposal = true'),
