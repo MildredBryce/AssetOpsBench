@@ -2,7 +2,7 @@
 
 Public-source inventory · reviewed November 9, 2026
 
-This directory supports the [ecosystem overview](README.md). It records direct mentions of AssetOpsBench and closely related benchmarks, including DiagnosticIQ and PHMForge. Inclusion means a public mention was found; it does not establish endorsement, audience size, independent testing, or a completed event.
+This directory supports the [ecosystem overview](../../README.md). It records direct mentions of AssetOpsBench and closely related benchmarks, including DiagnosticIQ and PHMForge. Inclusion means a public mention was found; it does not establish endorsement, audience size, independent testing, or a completed event.
 
 Dates below follow publisher records or event metadata where available. “Not established” means a date was not verified. Research-paper citations, syndicated summaries, directories, and original commentary are kept distinct.
 
@@ -82,13 +82,13 @@ Dates below follow publisher records or event metadata where available. “Not e
 
 ## Papers that cite, reuse, or extend the dataset family
 
-The [research-use register](RESEARCH_USE.md) records external experiments (multi-CaMeL on AssetOpsBench; Damarla and Zhu on FailureSensorIQ), reuse with shared authorship (Agentics), external citations (Confucius and CoffeeBench), and evidence for each of the six benchmark families. It separates citation from experimental use and from prospective interest such as LG's blog.
+The [research-use register](research-use.md) records external experiments (multi-CaMeL on AssetOpsBench; Damarla and Zhu on FailureSensorIQ), reuse with shared authorship (Agentics), external citations (Confucius and CoffeeBench), and evidence for each of the six benchmark families. It separates citation from experimental use and from prospective interest such as LG's blog.
 
 Additional indexed coverage of multi-CaMeL mentions AOB as the utility benchmark: [TokenPost](https://www.tokenpost.com/news/technology/35140) and [EconoTimes](https://econotimes.com/Multi-CaMeL-Records-0-Attack-Success-in-AI-Agent-Benchmark-1757470). These are reports about a downstream study, not new AOB experiments; verify numerical claims in the original paper.
 
 ## Named extension contributors and research collaborators
 
-The [named contribution records](docs/university-projects.md#named-contributions-and-evidence) connect each person to the supporting source:
+The [named contribution records](../university-projects.md#named-contributions-and-evidence) connect each person to the supporting source:
 
 - Kaoutar El Maghraoui: documented course mentorship and co-authorship of PHMForge / the implementation-study synthesis.
 - Chand Sahil Mansuri and Sadamori Kojaku: the Binghamton coordination project, as listed in the upstream project directory.
@@ -161,11 +161,11 @@ The follow-up specifically searched Medium for AssetOpsBench, Asset Ops Bench, A
 
 ## Company mentions and citation discovery
 
-The [research-use register](RESEARCH_USE.md#company-and-industry-coverage) groups LG AI Research, EQUA AI, Lancartech, and HysenLabs by the evidence each publishes. The [Scholar audit](CITATION_AUDIT.md) records split citation records and additional research leads. Company-affiliated authors, public-document corpora, syndicated coverage, and product adoption are distinct relationships.
+The [research-use register](research-use.md#company-and-industry-coverage) groups LG AI Research, EQUA AI, Lancartech, and HysenLabs by the evidence each publishes. The [Scholar audit](citation-audit.md) records split citation records and additional research leads. Company-affiliated authors, public-document corpora, syndicated coverage, and product adoption are distinct relationships.
 
 ## Reuse and industry evidence from the deeper audit
 
-The [research-use register](RESEARCH_USE.md) now prioritizes experiments and derivative artifacts over mentions:
+The [research-use register](research-use.md) now prioritizes experiments and derivative artifacts over mentions:
 
 - **Samyama / VaidhyaMegha:** a graph layer evaluated on AOB, with released implementation.
 - **AI Sequrity Company affiliation:** Ilia Shumailov co-authored multi-CaMeL, which measures agent utility on AOB.
@@ -194,7 +194,7 @@ Company or individual reposts of a study are not separate experiments. Use of Qw
 
 ## Additional public references — November 10
 
-These links broaden discovery across the family. Catalog entries, automated summaries, syndication, and conference context are kept separate from experimental reuse in the [research-use register](RESEARCH_USE.md).
+These links broaden discovery across the family. Catalog entries, automated summaries, syndication, and conference context are kept separate from experimental reuse in the [research-use register](research-use.md).
 
 | Reference | What it establishes |
 | :--- | :--- |
@@ -208,7 +208,7 @@ These links broaden discovery across the family. Catalog entries, automated summ
 | [Downstream, September 9](https://www.downstream.news/archive/2026-09-09/) | Aggregates the previously cataloged AgentBrief industrial-benchmark coverage and first-party sources; not a separate independent experiment. |
 | [Shadowgraph FailureSensorIQ](https://shadowgraph.io/IBM/FailureSensorIQ) and [MCP100 AssetOpsBench](https://mcp100.dev/mcp/assetopsbench) | Repository/directory discovery, not evidence that the directory publishers ran or extended the datasets. |
 
-The [reference snapshot](assets/reference-discovery-snapshot.json) records the bounded search and pinned public code revisions. A mention is not counted as reuse, a model-based estimate is not a measurement, and multiple pages describing one study are not multiple adopters.
+The [reference snapshot](../../assets/reference-discovery-snapshot.json) records the bounded search and pinned public code revisions. A mention is not counted as reuse, a model-based estimate is not a measurement, and multiple pages describing one study are not multiple adopters.
 
 ## Harbor and Kaggle platform check — November 10
 
@@ -241,13 +241,13 @@ These complement the already cataloged whatmodel, BenchLM, benchgap, and Mercor.
 | [Ailoxa IndustryAssetEQA article](https://ailoxa.com/news/industryasseteqa-ai) and [Will’s Japanese IoTBench/ReActXen paper introduction](https://note.com/tmago_business/n/nd61d5072b7d1) | Additional Arabic/Japanese paper coverage. Both point to primary research; their summaries are not independent experiments, affiliations, or deployments. |
 | [Featherless Industrial-Instruction listing](https://featherless.ai/models/Parssky/industrial-instruction-qwen4b) | Commercial model catalog repeats FailureSensorIQ evaluation from a previously recorded research/model release. Not a new experiment or another fine-tuned model. |
 
-The [deeper-discovery snapshot](assets/deeper-discovery-snapshot.json) records public source revisions and query scope. Mirrors, paper indexes, technical recommendations, and executable adapters are kept distinct. No additional company deployment or new public fine-tuned weight release was verified in this pass.
+The [deeper-discovery snapshot](../../assets/deeper-discovery-snapshot.json) records public source revisions and query scope. Mirrors, paper indexes, technical recommendations, and executable adapters are kept distinct. No additional company deployment or new public fine-tuned weight release was verified in this pass.
 
 ## Company acknowledgment and further distribution — November 10
 
 [TokenRouter’s own announcement](https://www.linkedin.com/posts/pbd-tokenrouter_github-ibmassetopsbench-assetopsbench-activity-7475668786348691456-dJ_w) identifies AOB backend support and credits the integration team. Public repository instructions corroborate the route. This strengthens the existing infrastructure attribution; it does not create another adopter or model-evaluation claim. [Stirrup integration documentation](https://github.com/IBM/AssetOpsBench/blob/e844f6468c6c68b328022e7ca8e31da140842cc7/docs/stirrup-agent.md) verifies use of Artificial Analysis’ framework inside AOB, not the reverse claim of company use.
 
-The already recorded A2B project also publishes [evaluation records](https://huggingface.co/datasets/ariffazil/a2b-eval-results/blob/c0888fb89a986b007fdef00a43512f5b678273dc/README.md) and [a separate held-out corpus](https://huggingface.co/datasets/ariffazil/I-ARIF-CANON/blob/238a4cea2fda40a15f7cee9abddf0fe5e96c77cc/README.md). A third-party dataset-directory mirror led to those original releases; the mirror is not another experiment. The indexed GitHub Pages Stirrup URL returned 404 during this check, so links use pinned repository Markdown. ReActXen’s exact-name PyPI endpoint returned 404; no package-release claim is made from that lead. [Artifact evidence](assets/provider-evaluation-snapshot.json).
+The already recorded A2B project also publishes [evaluation records](https://huggingface.co/datasets/ariffazil/a2b-eval-results/blob/c0888fb89a986b007fdef00a43512f5b678273dc/README.md) and [a separate held-out corpus](https://huggingface.co/datasets/ariffazil/I-ARIF-CANON/blob/238a4cea2fda40a15f7cee9abddf0fe5e96c77cc/README.md). A third-party dataset-directory mirror led to those original releases; the mirror is not another experiment. The indexed GitHub Pages Stirrup URL returned 404 during this check, so links use pinned repository Markdown. ReActXen’s exact-name PyPI endpoint returned 404; no package-release claim is made from that lead. [Artifact evidence](../../assets/provider-evaluation-snapshot.json).
 
 ## Additional comparative discussion and international coverage — November 10
 
@@ -258,7 +258,7 @@ The already recorded A2B project also publishes [evaluation records](https://hug
 | [TechWalker on evaluation science](https://www.techwalker.com/2026/0624/3191417.shtml), June 24 | Chinese-language coverage of *Beyond Static Leaderboards* and its AOB-based evidence. Secondary reporting, not another experiment; numerical claims should be checked against the primary paper/version. |
 | [TechWalker on Industrial-Instruction](https://www.techwalker.com/2026/0920/3199953.shtml), September 20 | Chinese-language coverage discusses the already cataloged study’s FailureSensorIQ comparison. Panasonic documents are training sources, not proof of Panasonic participation or training on FailureSensorIQ. |
 
-[Evidence revisions and rejected leads](assets/container-discovery-snapshot.json) retain the container’s placeholder-grading limitation and distinguish local smoke tests from benchmark sweeps. No additional company deployment or public fine-tuned checkpoint was verified in this pass.
+[Evidence revisions and rejected leads](../../assets/container-discovery-snapshot.json) retain the container’s placeholder-grading limitation and distinguish local smoke tests from benchmark sweeps. No additional company deployment or public fine-tuned checkpoint was verified in this pass.
 
 ## Predictive-maintenance developer discovery
 
