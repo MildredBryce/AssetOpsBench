@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Check public source/proposal identity before a separate checkout; execute no task code."""
 import argparse
+import base64
 import json
 import re
 import urllib.request
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
+import tomllib
 
 
 def validate_identity(repository, sha, task_path, proposal_repository, proposal):
@@ -47,11 +49,40 @@ def check_source(repository, sha, task_path, proposal_repository, proposal, get=
             "proposal_repository": proposal_repository, "proposal": proposal}
 
 
+def check_request(request_repository, request_sha, proposal_repository, get=get_public):
+    """Read one pinned public PR manifest as data, never execute its code."""
+    validate_identity(request_repository, request_sha, 'tasks/request/manifest', proposal_repository, 1)
+    info = get('repos/' + request_repository)
+    if info.get('private') is not False or info.get('visibility') != 'public':
+        raise ValueError('Validation requests must be public')
+    file = get(f'repos/{request_repository}/contents/.github/scenario-validation-request.toml?ref={request_sha}')
+    if file.get('type') != 'file' or file.get('encoding') != 'base64' or not 0 < file.get('size', 0) <= 8192:
+        raise ValueError('Expected a small regular TOML request file')
+    try:
+        content = base64.b64decode(file['content']).decode('utf-8')
+        if len(content.encode('utf-8')) > 8192: raise ValueError('request too large')
+        request = tomllib.loads(content)
+        if set(request) != {'repository', 'sha', 'task_path', 'proposal'}: raise ValueError('unexpected fields')
+        if not all(isinstance(request[k], str) for k in ('repository','sha','task_path')):
+            raise ValueError('unexpected types')
+    except (KeyError, TypeError, ValueError):
+        raise ValueError('Invalid validation request') from None
+    report = check_source(request['repository'], request['sha'], request['task_path'],
+                          proposal_repository, request['proposal'], get=get)
+    report.update(request_repository=request_repository, request_sha=request_sha)
+    return report
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("repository", "sha", "task-path", "proposal-repository"):
+    for name in ("request-repository", "request-sha", "proposal-repository"):
         parser.add_argument("--" + name, required=True)
-    parser.add_argument("--proposal", type=int, required=True)
+    parser.add_argument('--github-output', type=Path)
     args = parser.parse_args()
-    print(json.dumps(check_source(args.repository, args.sha, args.task_path,
-                                  args.proposal_repository, args.proposal)))
+    report = check_request(args.request_repository, args.request_sha, args.proposal_repository)
+    if args.github_output:
+        # Values have already passed strict identity/type checks: no newlines or expressions.
+        with args.github_output.open('a') as output:
+            for key in ('repository','sha','task_path','proposal'):
+                output.write(f'{key}={report[key]}\n')
+    print(json.dumps(report))

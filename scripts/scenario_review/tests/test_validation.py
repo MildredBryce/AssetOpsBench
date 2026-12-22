@@ -1,5 +1,6 @@
 """Synthetic controls; no industrial task bank or model calls."""
 import json
+import base64
 from pathlib import Path
 import sys
 import tempfile
@@ -258,22 +259,65 @@ class PublicGateChecks(unittest.TestCase):
                 public_source.validate_identity('owner/source', sha, path, 'owner/runtime', 1)
 
 
+class RequestChecks(unittest.TestCase):
+    sha = PublicGateChecks.sha
+    getter = PublicGateChecks.getter
+    def request_getter(self, path):
+        if '/contents/' in path:
+            text = self.manifest
+            return {'type':'file','encoding':'base64','size':len(text),
+                    'content':base64.b64encode(text.encode()).decode()}
+        return self.getter(path)
+
+    def setUp(self):
+        self.manifest = ('repository = "owner/source"\nsha = "'+self.sha+'"\n'
+                         'task_path = "tasks/family/task-name"\nproposal = 1\n')
+
+    def test_pinned_request_reads_only_validated_fields(self):
+        result = public_source.check_request('owner/request',self.sha,'owner/runtime',get=self.request_getter)
+        self.assertEqual(result['request_sha'],self.sha)
+        self.assertEqual(result['proposal'],1)
+
+    def test_request_invalid_types_and_unknown_fields_rejected(self):
+        original = self.manifest
+        for text in [original+'extra = "ignored"\n', original.replace('proposal = 1','proposal = true'),
+                     original.replace('repository = "owner/source"','repository = 123'),
+                     original.replace('task-name','task-name;echo'), 'not TOML [']:
+            self.manifest = text
+            with self.assertRaises(ValueError):
+                public_source.check_request('owner/request',self.sha,'owner/runtime',get=self.request_getter)
+
+    def test_request_symlink_or_large_file_rejected(self):
+        for override in [{'type':'symlink'}, {'size':10000}]:
+            def get(path):
+                data=self.request_getter(path)
+                if '/contents/' in path: data.update(override)
+                return data
+            with self.assertRaises(ValueError):
+                public_source.check_request('owner/request',self.sha,'owner/runtime',get=get)
+
+
 class ReviewFiles(unittest.TestCase):
-    def test_workflows_keep_execution_manual_and_read_only(self):
+    def test_workflows_keep_execution_approved_pr_scoped_and_read_only(self):
         import yaml
         root = SCRIPTS.parents[1]
-        workflow = yaml.load((root / '.github/workflows/scenario-validation.yml').read_text(), Loader=yaml.BaseLoader)
-        self.assertEqual(set(workflow['on']), {'workflow_dispatch'})
+        text = (root / '.github/workflows/scenario-validation.yml').read_text()
+        workflow = yaml.load(text, Loader=yaml.BaseLoader)
+        self.assertEqual(workflow['on'], {'pull_request': {'types': ['labeled']}})
         self.assertEqual(workflow['permissions'], {'contents': 'read'})
         self.assertEqual(workflow['jobs']['validate']['runs-on'], 'ubuntu-latest')
+        self.assertEqual(workflow['jobs']['validate']['if'],
+                         "github.event.label.name == 'scenario-validation-approved'")
         steps = workflow['jobs']['validate']['steps']
         checkouts = [step for step in steps if step.get('uses', '').startswith('actions/checkout@')]
         self.assertEqual(len(checkouts), 2)
         self.assertTrue(all(step['with']['persist-credentials'] == 'false' for step in checkouts))
-        self.assertEqual(checkouts[0]['with']['ref'], '${{ github.sha }}')
-        self.assertIn('github.event.repository.default_branch', workflow['jobs']['validate']['if'])
+        self.assertEqual(checkouts[0]['with']['ref'], '${{ github.event.pull_request.base.sha }}')
+        self.assertEqual(checkouts[1]['with']['ref'], '${{ steps.source.outputs.sha }}')
         self.assertLess(next(i for i,x in enumerate(steps) if 'public_source.py' in x.get('run','')), steps.index(checkouts[1]))
-        self.assertNotIn('secrets.', (root / '.github/workflows/scenario-validation.yml').read_text())
+        self.assertNotIn('secrets.', text)
+        self.assertNotIn('workflow_dispatch', text)
+        self.assertNotIn('pull_request_target', text)
         self.assertNotIn('pull_request_target', (root / '.github/workflows/scenario-contribution-checks.yml').read_text())
 
     def test_runtime_pin_matches_review_tool(self):
