@@ -130,15 +130,17 @@ Explore the [reuse stories and released artifacts](public-resources/research-use
 
 The portfolio below brings together AssetOpsBench and related work from its team. Tutorials, bridge contributions, and workshop material are identified separately from research papers.
 
+**Count basis (verified 2026-12-21):** the table below lists 15 distinct works: 13 conference papers and 2 preprints. Each title is counted once; tutorials, labs, bridge and workshop entries below are excluded. [NeurIPS 2026’s official paper index](https://neurips.cc/Downloads/2026) lists DiagnosticIQ and PHMForge. The README’s venue badges are conference-name labels, not official logos or endorsements.
+
 ### Benchmarks, operational systems, and reasoning
 
 | Venue | Work | Contribution |
 | :--- | :--- | :--- |
-| **NeurIPS 2026 · Acceptance announced** | [DiagnosticIQ: A Benchmark for LLM-Based Industrial Maintenance Action Recommendation from Symbolic Rules](https://arxiv.org/abs/2605.08614) | Symbolic rule-to-action evaluation; [author announcement](https://www.linkedin.com/posts/devinyasithdesilva_github-ibmassetopsbench-assetopsbench-activity-7509303817298124800-nDY8) |
-| **NeurIPS 2026 · Evaluations & Datasets, per dataset card** | [PHMForge: Evaluating LLM Agents on Industrial Prognostics through MCP-Native, Algorithm-Grounded Tools](https://arxiv.org/abs/2604.01532) | Algorithm-grounded PHM tools and scenarios; [release record](https://huggingface.co/datasets/ibm-research/PHMForge) |
+| **NeurIPS 2026** | [DiagnosticIQ: A Benchmark for LLM-Based Industrial Maintenance Action Recommendation from Symbolic Rules](https://arxiv.org/abs/2605.08614) | Symbolic rule-to-action evaluation; [author announcement](https://www.linkedin.com/posts/devinyasithdesilva_github-ibmassetopsbench-assetopsbench-activity-7509303817298124800-nDY8) |
+| **NeurIPS 2026 · Evaluations & Datasets** | [PHMForge: Evaluating LLM Agents on Industrial Prognostics through MCP-Native, Algorithm-Grounded Tools](https://arxiv.org/abs/2604.01532) | Algorithm-grounded PHM tools and scenarios; [release record](https://huggingface.co/datasets/ibm-research/PHMForge) |
 | **2026 · Preprint** | [Beyond Static Leaderboards: Predictive Validity for the Evaluation of LLM Agents](https://arxiv.org/abs/2606.19704) | Synthesis of implementation studies and a proposed measurement framework |
 | **2026 · Preprint** | [Results and Retrospective Analysis of the CODS 2025 AssetOpsBench Challenge](https://arxiv.org/abs/2605.08518) | Competition results and evaluation-methodology analysis |
-| **KDD 2026 · Datasets & Benchmarks** | [AssetOpsBench](https://arxiv.org/abs/2506.03828) | A reproducible environment for industrial agent evaluation; venue acceptance is listed in the [project](https://github.com/IBM/AssetOpsBench#publications) |
+| **KDD 2026 · Datasets & Benchmarks** | [AssetOpsBench](https://arxiv.org/abs/2506.03828) | A reproducible environment for industrial agent evaluation; venue and track appear in the [official KDD paper list](https://kdd2026.kdd.org/papers/) |
 | **ACL 2026 · Industry** | [IndustryAssetEQA: A Neurosymbolic Operational Intelligence System for Embodied Question Answering in Industrial Asset Maintenance](https://arxiv.org/abs/2604.23446) | Connects telemetry representations and failure knowledge for grounded explanations |
 | **ICLR 2026** | [Adaptive Conformal Anomaly Detection with Time Series Foundation Models for Signal Monitoring](https://proceedings.iclr.cc/paper_files/paper/2026/hash/f54c9fc57aa6e1c72400cc127917fcf8-Abstract-Conference.html) | Adaptive anomaly scores using pretrained forecasting models |
 | **AAAI 2026 · Demonstration** | [AssetOpsBench-Live: Privacy-Aware Online Evaluation of Multi-Agent Performance in Industrial Operations](https://ojs.aaai.org/index.php/AAAI/article/view/42372) | Containerized submissions evaluated on hidden scenarios with diagnostic feedback |

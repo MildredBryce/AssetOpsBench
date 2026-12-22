@@ -9,12 +9,15 @@
 
 **Build. Evaluate. Advance industrial AI agents.**
 
-<a href="https://kdd2026.kdd.org/papers/"><img src="docs/branding/badge-kdd-2026.svg" alt="AssetOpsBench: KDD 2026" height="28"></a>
-<a href="https://arxiv.org/abs/2506.03278"><img src="docs/branding/badge-neurips-2025.svg" alt="FailureSensorIQ: NeurIPS 2025" height="28"></a>
-<a href="https://neurips.cc/Downloads/2026"><img src="docs/branding/badge-neurips-2026-phm.svg" alt="PHMForge: NeurIPS 2026" height="28"></a>
-<a href="https://neurips.cc/Downloads/2026"><img src="docs/branding/badge-neurips-2026-diagnostic.svg" alt="DiagnosticIQ: NeurIPS 2026" height="28"></a>
-<a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/f54c9fc57aa6e1c72400cc127917fcf8-Abstract-Conference.html"><img src="docs/branding/badge-iclr-2026.svg" alt="Anomaly detection: ICLR 2026" height="28"></a>
+<a href="https://neurips.cc/Downloads/2026"><img src="docs/branding/venue-neurips.svg" alt="NeurIPS: publication venue" height="28"></a>
+<a href="https://aclanthology.org/2026.acl-industry.49/"><img src="docs/branding/venue-acl.svg" alt="ACL: publication venue" height="28"></a>
+<a href="https://aclanthology.org/2025.emnlp-industry/"><img src="docs/branding/venue-emnlp.svg" alt="EMNLP: publication venue" height="28"></a>
+<a href="https://proceedings.iclr.cc/paper_files/paper/2026"><img src="docs/branding/venue-iclr.svg" alt="ICLR: publication venue" height="28"></a>
+<a href="https://kdd2026.kdd.org/papers/"><img src="docs/branding/venue-kdd.svg" alt="KDD: publication venue" height="28"></a>
+<a href="https://aaai.org/conference/aaai/"><img src="docs/branding/venue-aaai.svg" alt="AAAI: publication venue" height="28"></a>
+<a href="https://aaai.org/conference/iaai/"><img src="docs/branding/venue-iaai.svg" alt="IAAI: publication venue" height="28"></a>
 
+<a href="#research-and-public-resources"><img src="docs/branding/papers-count.svg" alt="15 papers and preprints: 13 conference papers and 2 preprints" height="28"></a>
 <a href="https://github.com/ibm-foundation/AssetOpsBench/stargazers"><img src="https://img.shields.io/github/stars/ibm-foundation/AssetOpsBench?style=flat-square&amp;label=GitHub%20Stars&amp;labelColor=182338&amp;color=4141F5" alt="GitHub Stars" height="28"></a>
 
 [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [Documentation](docs/README.md) · [Research and community](docs/research-and-community.md)
@@ -164,14 +167,25 @@ Thanks to everyone who contributes to AssetOpsBench.
 
 ## Research and public resources
 
-| Benchmark | Public resources |
-| --- | --- |
-| AssetOpsBench | [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) |
-| FailureSensorIQ | [Paper](https://arxiv.org/abs/2506.03278) · [Data](https://huggingface.co/datasets/ibm-research/FailureSensorIQ) |
-| DiagnosticIQ | [Paper](https://arxiv.org/abs/2605.08614) · [Data](https://www.kaggle.com/datasets/devindesilva1710/diagnosticiq-paper-rules) |
-| PHMForge | [Paper](https://arxiv.org/abs/2604.01532) · [Data](https://huggingface.co/datasets/ibm-research/PHMForge) · [Harbor adaptation](https://hub.harborframework.com/datasets/phmforge/phmforge) |
-| IoTBench / ReActXen | [Paper](https://aclanthology.org/2025.emnlp-industry.24/) · [Code](https://github.com/IBM/ReActXen) |
-| IndustryAssetEQA | [Paper](https://aclanthology.org/2026.acl-industry.49/) · [Code and data](https://github.com/IBM/AssetOpsBench/tree/IndustryAssetEQA/IndustryAssetEQA) |
+**15 papers and preprints across the team’s research portfolio:** 13 conference papers and 2 preprints. Venue badges link to conference or proceedings sites; each row identifies its year and track. Tutorials, labs, bridge and workshop contributions are [listed separately](docs/research-and-community.md#tutorials-bridge-and-workshop-contributions). *Verified as of 2026-12-21.*
+
+| Venue / track | Paper | Public resources |
+| --- | --- | --- |
+| KDD 2026 · Datasets & Benchmarks | [AssetOpsBench](https://arxiv.org/abs/2506.03828) | [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) |
+| NeurIPS 2025 · Datasets & Benchmarks | [FailureSensorIQ](https://arxiv.org/abs/2506.03278) | [Data](https://huggingface.co/datasets/ibm-research/FailureSensorIQ) |
+| NeurIPS 2026 | [DiagnosticIQ](https://arxiv.org/abs/2605.08614) | [Data](https://www.kaggle.com/datasets/devindesilva1710/diagnosticiq-paper-rules) |
+| NeurIPS 2026 · Evaluations & Datasets | [PHMForge](https://arxiv.org/abs/2604.01532) | [Data](https://huggingface.co/datasets/ibm-research/PHMForge) · [Harbor adaptation](https://hub.harborframework.com/datasets/phmforge/phmforge) |
+| ACL 2026 · Industry | [IndustryAssetEQA](https://aclanthology.org/2026.acl-industry.49/) | [Code and data](https://github.com/IBM/AssetOpsBench/tree/IndustryAssetEQA/IndustryAssetEQA) |
+| EMNLP 2025 · Industry | [ReAct Meets Industrial IoT: Language Agents for Data Access (IoTBench / ReActXen)](https://aclanthology.org/2025.emnlp-industry.24/) | [Code](https://github.com/IBM/ReActXen) |
+| EMNLP 2025 · Industry | [Generalized Embedding Models for Industry 4.0 Applications](https://aclanthology.org/2025.emnlp-industry.155/) | [Implementation](https://github.com/IBM/FailureSensorIQ/tree/main/LLM-Embeddings) |
+| EMNLP 2025 · Findings | [Fine-Tuned Thoughts: Leveraging Chain-of-Thought Reasoning for Industrial Asset Health Monitoring](https://aclanthology.org/2025.findings-emnlp.1126/) | [Code](https://github.com/IBM/FailureSensorIQ) |
+| ICLR 2026 | [Adaptive Conformal Anomaly Detection with Time Series Foundation Models for Signal Monitoring](https://proceedings.iclr.cc/paper_files/paper/2026/hash/f54c9fc57aa6e1c72400cc127917fcf8-Abstract-Conference.html) | — |
+| AAAI 2026 · Demonstration | [AssetOpsBench-Live: Privacy-Aware Online Evaluation of Multi-Agent Performance in Industrial Operations](https://ojs.aaai.org/index.php/AAAI/article/view/42372) | [Publication record](https://research.ibm.com/publications/assetopsbench-live-privacy-aware-online-evaluation-of-multi-agent-performance-in-industrial-operations) |
+| AAAI 2026 | [SPIRAL: Symbolic LLM Planning via Grounded and Reflective Search](https://ojs.aaai.org/index.php/AAAI/article/view/40975) | [Code](https://github.com/IBM/SPIRAL) |
+| IAAI 2026 · Deployed Applications | [Deployed AI Agents for Industrial Asset Management: CodeReAct Framework for Event Analysis and Work Order Automation](https://ojs.aaai.org/index.php/AAAI/article/view/41453) | [Publication record](https://research.ibm.com/publications/deployed-ai-agents-for-industrial-asset-management-codereact-framework-for-event-analysis-and-work-order-automation) |
+| IAAI 2026 | [Diversity Meets Relevancy: Multi-Agent Knowledge Probing for Industry 4.0 Applications](https://ojs.aaai.org/index.php/AAAI/article/view/41459) | [Publication record](https://research.ibm.com/publications/diversity-meets-relevancy-multi-agent-knowledge-probing-for-industry-40-applications) |
+| 2026 · Preprint | [Beyond Static Leaderboards: Predictive Validity for the Evaluation of LLM Agents](https://arxiv.org/abs/2606.19704) | — |
+| 2026 · Preprint | [Results and Retrospective Analysis of the CODS 2025 AssetOpsBench Challenge](https://arxiv.org/abs/2605.08518) | — |
 
 Each release has its own task and evaluation protocol. PHMForge’s Harbor adaptation works from data and has a different setup from its MCP-paper evaluation; compare scores within their stated release and protocol.
 
