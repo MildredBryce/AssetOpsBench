@@ -5,7 +5,7 @@ Start with **[Run with Harbor](harbor-runtime.md)**: install, images, shared Cou
 References:
 
 - [Research and community](research-and-community.md) — public papers, datasets, tutorials, leaderboards, events and contributors.
-- [Public task distribution](public-tasks.md) · [Private evaluation access](private-evaluation.md).
+- [Public task distribution](public-tasks.md).
 - [Public task-family and asset coverage](public-coverage.md) — pinned public releases, counting units and taxonomy.
 - [MCP tools](mcp-servers.md) — all 79 tools and server configuration.
 - [Optional Stirrup adapter](../agents/stirrup_agent/README.md) — image, options, output roots and spill.

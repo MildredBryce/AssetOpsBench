@@ -82,7 +82,7 @@ foot=['Pinned public release records; one primary family per record. Bars scale 
 for line in foot:parts.append(f'<text x="28" y="{y}" font-size="13">{line}</text>');y+=22
 svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="{y+12}" viewBox="0 0 1000 {y+12}" role="img" aria-labelledby="title desc"><title id="title">Public task-family coverage</title><desc id="desc">Benchmark-specific family counts from pinned public release files; scenario and question units are separate, and releases overlap.</desc><rect width="1000" height="{y+12}" fill="#FFFFFF"/><g font-family="Arial,Helvetica,sans-serif" fill="#182338"><text x="28" y="36" font-size="21" font-weight="700">PUBLIC TASK-FAMILY COVERAGE</text>'+''.join(parts)+'</g></svg>\n'
 (repo/'docs/branding/task-coverage.svg').write_text(svg)
-# Matrix records observed source asset labels only, without inferring from answers or private metadata.
+# Matrix records observed public source asset labels only.
 observed={(r['family'],a) for r in rows for a in r['assets']}
 y=89;parts=[]
 for j,a in enumerate(assets):
@@ -99,7 +99,7 @@ parts.append(f'<text x="28" y="{y+15}" font-size="13">Purple: observed in public
 revs={b:(cache/(b+'-revision.txt')).read_text().strip() for b in ['AssetOpsBench','PHMForge','FailureSensorIQ']}
 text='''# Public coverage and taxonomy
 
-The README graphic and matrix describe pinned public source records. They do not count private tasks, claim all records are Harbor-ready, or measure agent performance.
+The README graphic and matrix describe pinned public source records. Source-record counts are separate from Harbor package availability and agent performance.
 
 ## What is counted
 

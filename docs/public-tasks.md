@@ -1,6 +1,6 @@
 # Task distribution
 
-**Public** | [Private](private-evaluation.md) · [Project overview](../README.md#task-coverage)
+[Project overview](../README.md#task-coverage)
 
 <p align="center">
   <img src="branding/task-coverage.svg" width="900" alt="Public task-family coverage for AssetOpsBench, PHMForge, DiagnosticIQ and FailureSensorIQ. Each benchmark has its own source-record counts and bar scale.">

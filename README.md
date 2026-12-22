@@ -34,7 +34,7 @@ Run agents with MCP tools, collect their trajectories and evaluate outcomes with
 
 ## Task Coverage
 
-[**Public**](docs/public-tasks.md) | [Private](docs/private-evaluation.md)
+[Public task distribution](docs/public-tasks.md)
 
 <p align="center">
   <img src="docs/branding/task-coverage.svg" width="900" alt="Public task-family coverage for AssetOpsBench, PHMForge, DiagnosticIQ and FailureSensorIQ. Each benchmark has its own source-record counts and bar scale.">

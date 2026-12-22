@@ -1,6 +1,6 @@
 # Public coverage and taxonomy
 
-The README graphic and matrix describe pinned public source records. They do not count private tasks, claim all records are Harbor-ready, or measure agent performance.
+The README graphic and matrix describe pinned public source records. Source-record counts are separate from Harbor package availability and agent performance.
 
 ## What is counted
 
