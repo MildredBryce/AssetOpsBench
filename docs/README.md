@@ -8,3 +8,5 @@ References:
 - [Contributing](../CONTRIBUTING.md) · [Secret scanning](../SECRET_SCANNING_SETUP.md) · [Acknowledgments](acknowledgments.md).
 
 The [project overview](../README.md) retains public research, resource directories, tutorials and community links. The design guides, notebooks and scenario selectors describe earlier releases. For the [ToolUniverse example](https://github.com/ibm-foundation/AssetOpsBench/blob/b63a5bc2bd426aedfb0b5e2fd8da6dd0327b2108/examples/quickstart_tooluniverse.py) and its `mcphub` client, use the linked pre-Harbor revision. For published results, use the release pinned by the publication.
+
+[Propose and author a scenario](scenario-contributions/README.md) · [Scenario authoring](scenario-contributions/authoring.md) · [Validation pipeline](scenario-contributions/validation.md)

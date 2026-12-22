@@ -1,0 +1,80 @@
+name: Harbor scenario validation
+on:
+  workflow_dispatch:
+    inputs:
+      source_repository:
+        description: Public owner/repository containing the proposed task
+        required: true
+        type: string
+      source_sha:
+        description: Full reviewed 40-character commit SHA
+        required: true
+        type: string
+      task_path:
+        description: tasks/family/task-name in the source repository
+        required: true
+        type: string
+      proposal:
+        description: Open approved proposal issue number in this runtime repository
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: scenario-${{ inputs.source_repository }}-${{ inputs.task_path }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out trusted validation infrastructure
+        uses: actions/checkout@v7
+        with:
+          path: runtime-review
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Confirm public source and approved proposal before checkout
+        env:
+          SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          TASK_PATH: ${{ inputs.task_path }}
+          PROPOSAL: ${{ inputs.proposal }}
+          PROPOSAL_REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir -p validation-summary
+          python3 runtime-review/scripts/scenario_review/public_source.py \
+            --repository "$SOURCE_REPOSITORY" --sha "$SOURCE_SHA" \
+            --task-path "$TASK_PATH" --proposal "$PROPOSAL" \
+            --proposal-repository "$PROPOSAL_REPOSITORY" > validation-summary/source.json
+      - name: Check out the exact public source commit without credentials
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.source_repository }}
+          ref: ${{ inputs.source_sha }}
+          path: proposed-source
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install runtime-pinned native Harbor
+        run: |
+          python3 -m venv .venv-scenario-review
+          .venv-scenario-review/bin/pip install -r runtime-review/runtime/requirements-host.txt PyYAML==6.0.2
+      - name: Native static, repeated oracle and no-op checks
+        env:
+          TASK_PATH: ${{ inputs.task_path }}
+          PROPOSAL: ${{ inputs.proposal }}
+        run: |
+          .venv-scenario-review/bin/python runtime-review/scripts/scenario_review/validate.py \
+            "proposed-source/$TASK_PATH" --source-root proposed-source --proposal "$PROPOSAL" --execute \
+            --jobs-dir "$RUNNER_TEMP/scenario-validation-jobs" \
+            --summary validation-summary/result.json
+      - name: Retain sanitized validation summary only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scenario-validation-summary-${{ github.run_id }}
+          path: validation-summary/
+          retention-days: 7
+          if-no-files-found: ignore
