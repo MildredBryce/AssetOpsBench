@@ -26,3 +26,11 @@ SVGs have transparent outer backgrounds and scale without rasterization. Wordmar
 The navy and indigo colors follow the existing repository graphics; teal highlights the connected asset nodes. Preserve the aspect ratio and leave clear space around the mark. These assets use the [repository license](../../LICENSE).
 
 [Project overview](../../README.md)
+
+## README graphics and publication sources
+
+The coverage graphic uses only the published paper’s scenario counts: 99 single-agent and 42 multi-agent, total 141 ([section 4.2, v4](https://arxiv.org/html/2506.03828v4#S4.SS2)). It is not a current Harbor package count.
+
+Publication badges link to [KDD’s accepted paper list](https://kdd2026.kdd.org/papers/), [FailureSensorIQ’s publication record](https://arxiv.org/abs/2506.03278), [NeurIPS 2026’s paper index](https://neurips.cc/Downloads/2026) and the [ICLR proceedings](https://proceedings.iclr.cc/paper_files/paper/2026/hash/f54c9fc57aa6e1c72400cc127917fcf8-Abstract-Conference.html). The ICLR badge refers to the related anomaly-detection method, not the AssetOpsBench benchmark. Venue tags are text labels, not conference logos or endorsements.
+
+Team images use the public avatar/profile URLs already recorded in `.all-contributorsrc`. They may be photographs or account avatars; no likenesses are generated. Complete generated contributor credits remain in the research and community directory.

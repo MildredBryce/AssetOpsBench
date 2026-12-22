@@ -1,6 +1,6 @@
 <div align="center">
 
-# AssetOpsBench
+<h1 align="center">Evaluating AI agents on industrial operations and maintenance</h1>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/branding/assetopsbench-logo-dark.svg">
@@ -9,9 +9,20 @@
 
 **Build. Evaluate. Advance industrial AI agents.**
 
+<a href="https://kdd2026.kdd.org/papers/"><img src="docs/branding/badge-kdd-2026.svg" alt="AssetOpsBench: KDD 2026" height="28"></a>
+<a href="https://arxiv.org/abs/2506.03278"><img src="docs/branding/badge-neurips-2025.svg" alt="FailureSensorIQ: NeurIPS 2025" height="28"></a>
+<a href="https://neurips.cc/Downloads/2026"><img src="docs/branding/badge-neurips-2026-phm.svg" alt="PHMForge: NeurIPS 2026" height="28"></a>
+<a href="https://neurips.cc/Downloads/2026"><img src="docs/branding/badge-neurips-2026-diagnostic.svg" alt="DiagnosticIQ: NeurIPS 2026" height="28"></a>
+<a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/f54c9fc57aa6e1c72400cc127917fcf8-Abstract-Conference.html"><img src="docs/branding/badge-iclr-2026.svg" alt="Anomaly detection: ICLR 2026" height="28"></a>
+
 [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [Documentation](docs/README.md) · [Research and community](docs/research-and-community.md)
 
+<a href="docs/research-and-community.md#leaderboards"><img src="docs/branding/button-leaderboards.svg" alt="Leaderboards" height="40"></a>
+<a href="#contributing"><img src="docs/branding/button-contribute.svg" alt="Contribution call" height="40"></a>
+
 </div>
+
+Selected papers from the [team’s research portfolio](docs/research-and-community.md#publications).
 
 ## Overview
 
@@ -22,6 +33,10 @@ Run agents with MCP tools, collect their trajectories and evaluate outcomes with
 ## Task Coverage
 
 The published AssetOpsBench benchmark contains **141 expert-curated scenarios**, including **99 single-agent** and **42 multi-agent**, covering industrial data access, sensor–failure reasoning, time-series analysis and maintenance workflows. [Paper release](https://arxiv.org/html/2506.03828v4#S4.SS2) · [Public data](https://huggingface.co/datasets/ibm-research/AssetOpsBench)
+
+<p align="center">
+  <img src="docs/branding/task-coverage.svg" width="820" alt="Published AssetOpsBench release: 99 single-agent scenarios plus 42 multi-agent scenarios, 141 total. Not a count of current Harbor packages.">
+</p>
 
 <a id="quick-start"></a>
 
@@ -125,9 +140,45 @@ Visit the [community directory](docs/research-and-community.md#around-the-commun
 
 ## Contributing
 
+> [!IMPORTANT]
+> **Help shape industrial agent evaluation.** Propose industrial workflows, MCP integrations and independently verifiable tasks.
+>
+> **Propose → Build → Validate → Review** · [Read the contribution guide →](CONTRIBUTING.md)
+
+> [!NOTE]
+> **AAAI-27 Bridge: From Agent Benchmarks to Deployment Evidence** · February 16–17, 2027, Montréal.
+>
+> [Program and participation details →](https://bench-to-evidence.github.io/) · Paper submissions closed December 7, 2026; check the event page for current participation information.
+
 We welcome industrial workflow proposals, reproducible integrations, documentation improvements and bug reports. Start with [the contributing guide](CONTRIBUTING.md) or [open an issue](https://github.com/ibm-foundation/AssetOpsBench/issues).
 
 For scenario ideas, see the [contribution guidance and contacts](docs/research-and-community.md#call-for-scenario-contribution). Keep task packages and datasets separate from runtime pull requests.
+
+## Team
+
+<table>
+<tr><th colspan="4" align="left">Project Leadership</th></tr>
+<tr><td align="center"><a href="https://github.com/DhavalRepo18"><img src="https://github.com/DhavalRepo18.png" width="80" height="80" alt="Dhaval Patel — public GitHub avatar"><br>Dhaval Patel</a></td><td align="center"><a href="https://github.com/ShuxinLin"><img src="https://github.com/ShuxinLin.png" width="80" height="80" alt="Shuxin Lin — public GitHub avatar"><br>Shuxin Lin</a></td><td></td><td></td></tr>
+<tr><th colspan="4" align="left">Core Team</th></tr>
+<tr><td align="center"><a href="https://github.com/ChathurangiShyalika"><img src="https://github.com/ChathurangiShyalika.png" width="80" height="80" alt="Chathurangi Shyalika — public GitHub avatar"><br>Chathurangi Shyalika</a></td><td align="center"><a href="https://github.com/jtrayfield"><img src="https://github.com/jtrayfield.png" width="80" height="80" alt="James T. Rayfield — public GitHub avatar"><br>James T. Rayfield</a></td><td align="center"><a href="https://github.com/nianjunz"><img src="https://github.com/nianjunz.png" width="80" height="80" alt="Nianjun Zhou — public GitHub avatar"><br>Nianjun Zhou</a></td><td align="center"><a href="https://github.com/DeveloperMindset123"><img src="https://avatars.githubusercontent.com/u/109440738?v=4" width="80" height="80" alt="Ayan Das — public GitHub avatar"><br>Ayan Das</a></td></tr>
+</table>
+
+The core team includes the authors of the [public research portfolio](docs/research-and-community.md#publications), including Miaomiao Feng ([AAAI lab author record](https://scholarcommons.sc.edu/aii_fac_pub/643/)). The linked papers retain their complete author lists; the photo cards above show members with established profile links in this repository.
+
+<details>
+<summary>Additional paper authors</summary>
+
+The published AssetOpsBench author roster also includes Suryanarayana R Yarrabothula, Roman Vaculin, Natalia Martinez, Fearghal O’Donncha and Jayant Kalagnanam. Related benchmark authors include Christodoulos Constantinides, Claudio Guerrero, Sunil Dagajirao Patil, Devin Yasith De Silva, Dharmashankar Subramanian, Paul J Adams, Sal Rosato, Nicolas Constantinides, Deborah L. McGuinness, Yusheng Li, Tianjun Feng, Yunfeng Chen, Chun-Yi Tsai, Yihan Sun and Kaoutar El Maghraoui. See each [paper’s author record](docs/research-and-community.md#publications) for the full roster and contribution attribution.
+
+</details>
+
+### Contributors
+
+<table>
+<tr><td align="center"><a href="https://github.com/PUSHPAK-JAISWAL"><img src="https://github.com/PUSHPAK-JAISWAL.png" width="80" height="80" alt="PUSHPAK-JAISWAL — public GitHub avatar"><br>PUSHPAK-JAISWAL</a></td><td align="center"><a href="https://github.com/bradleyjeck"><img src="https://github.com/bradleyjeck.png" width="80" height="80" alt="bradleyjeck — public GitHub avatar"><br>bradleyjeck</a></td><td align="center"><a href="https://github.com/florenzi002"><img src="https://github.com/florenzi002.png" width="80" height="80" alt="florenzi002 — public GitHub avatar"><br>florenzi002</a></td><td align="center"><a href="https://github.com/kushwaha001"><img src="https://github.com/kushwaha001.png" width="80" height="80" alt="kushwaha001 — public GitHub avatar"><br>kushwaha001</a></td><td align="center"><a href="https://mohit-gupta.me/"><img src="https://avatars.githubusercontent.com/u/52665879?v=4" width="80" height="80" alt="Mohit Gupta — public GitHub avatar"><br>Mohit Gupta</a></td></tr>
+</table>
+
+[All contributor credits and contributions →](docs/research-and-community.md#contributors)
 
 ## Citation and license
 
