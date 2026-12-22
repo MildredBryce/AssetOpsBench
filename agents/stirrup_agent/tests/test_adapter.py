@@ -25,6 +25,7 @@ from harbor.models.trajectories import Trajectory
 from harbor.utils.trajectory_validator import TrajectoryValidator
 from litellm import ModelResponse
 
+from agents.stirrup_agent import credentials
 from agents.stirrup_agent.adapter import StirrupAgent
 from agents.stirrup_agent.runner import TaskCodeExecToolProvider, run
 
@@ -101,7 +102,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                     command = command.replace("/installed-agent/stirrup/runner.py", shlex.quote(str(runner)))
                     command = command.replace(
                         "/installed-agent/stirrup/credentials.py",
-                        shlex.quote(str(Path(__file__).with_name("credentials.py"))),
+                        shlex.quote(str(Path(credentials.__file__))),
                     )
                     result = subprocess.run(
                         ["bash", "-c", command], env={**os.environ, **kwargs["env"]},
@@ -121,20 +122,20 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                     self.assertNotIn(key, output)
 
     def test_scoped_credentials_override_ambient_credentials(self):
-        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "ambient"}):
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "ambient"}):  # pragma: allowlist secret -- synthetic test fixture
             agent = StirrupAgent(
                 logs_dir=Path("unused"),
                 model_name="anthropic/test",
                 context_window_tokens=20_000,
                 shell_timeout_sec=600,
                 time_budget_sec=3_600,
-                extra_env={"ANTHROPIC_API_KEY": "scoped"},
+                extra_env={"ANTHROPIC_API_KEY": "scoped"},  # pragma: allowlist secret -- synthetic test fixture
                 base_url="http://gateway.example/v1",
             )
             self.assertEqual(
                 agent.model_connection.env,
                 {
-                    "LITELLM_API_KEY": "scoped",
+                    "LITELLM_API_KEY": "scoped",  # pragma: allowlist secret -- synthetic test fixture
                     "LITELLM_BASE_URL": "http://gateway.example/v1",
                 },
             )
@@ -236,7 +237,10 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                 patch.dict(
                     os.environ,
                     {
-                        "PATH": os.environ["PATH"],
+                        # code_exec runs `python`; resolve it to the test interpreter.
+                        "PATH": os.pathsep.join(
+                            (str(Path(sys.executable).parent), os.environ["PATH"])
+                        ),
                         "LITELLM_LOCAL_MODEL_COST_MAP": "True",
                         "LITELLM_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
                     },
@@ -382,7 +386,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                         patch.dict(
                             os.environ,
                             {
-                                "LITELLM_API_KEY": "local-test-key",
+                                "LITELLM_API_KEY": "local-test-key",  # pragma: allowlist secret -- synthetic test fixture
                                 "LITELLM_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
                             },
                         ),

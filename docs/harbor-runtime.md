@@ -125,6 +125,6 @@ docker build -f runtime/tsfm/Dockerfile.tests -t assetopsbench/runtime:scientifi
 docker run --rm --network none -v "$PWD:/work" -w /work -e PYTHONPATH=/work/src:/work assetopsbench/runtime:scientific-tests pytest src/servers/tsfm/tests tests -q -k 'not integration'
 ```
 
-The scientific test image needs the scientific base built above. Adapter tests are in its [guide](../agents/stirrup_agent/README.md); maintained gates are in [CI](../.github/workflows/harbor-runtime.yml). Tests do not establish real-model performance or compatibility with every resource/deployment.
+The scientific test image needs the scientific base built above. Optional adapter tests live in `agents/stirrup_agent/tests/`; follow the [adapter test instructions](../agents/stirrup_agent/README.md#run-adapter-tests) to run them without Docker or model credentials. Maintained gates are in [CI](../.github/workflows/harbor-runtime.yml). Tests do not establish real-model performance or compatibility with every resource/deployment.
 
 [Documentation index](README.md) · [Project overview](../README.md) · [Contributing](../CONTRIBUTING.md)

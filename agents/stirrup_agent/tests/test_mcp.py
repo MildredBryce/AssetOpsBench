@@ -21,7 +21,7 @@ async def test_declared_mcp_and_secret_refs_are_forwarded():
             output_roots=["/customer/deliverables"],
             context_window_tokens=20000, shell_timeout_sec=60, time_budget_sec=120,
             mcp_servers=[MCPServerConfig(name="customer", transport="streamable-http", url="http://customer:8000/mcp", headers={"Authorization": "Bearer ${CUSTOMER_TOKEN}"})],
-            extra_env={"CUSTOMER_TOKEN": "local-header-test", "LITELLM_API_KEY": "local-model-test"},
+            extra_env={"CUSTOMER_TOKEN": "local-header-test", "LITELLM_API_KEY": "local-model-test"},  # pragma: allowlist secret -- synthetic test fixture
         )
         environment = SimpleNamespace(upload_file=AsyncMock(), exec=AsyncMock(return_value=ExecResult(return_code=0, stdout="", stderr="")))
         await agent.run("Keep the original task instruction.", environment, AgentContext())
@@ -58,7 +58,7 @@ async def test_code_rejects_credentials_before_upload(tmp_path, source):
     with patch.dict(
         os.environ,
         {
-            "LITELLM_API_KEY": "synthetic-model-value" if source == "model" else "",
+            "LITELLM_API_KEY": "synthetic-model-value" if source == "model" else "",  # pragma: allowlist secret -- synthetic test fixture
             "CUSTOMER_TOKEN": "synthetic-header-value",
         },
         clear=True,
@@ -85,10 +85,10 @@ async def test_code_rejects_credentials_before_upload(tmp_path, source):
 @pytest.mark.parametrize(
     "env",
     [
-        {"LITELLM_API_KEY": "synthetic-value"},
+        {"LITELLM_API_KEY": "synthetic-value"},  # pragma: allowlist secret -- synthetic test fixture
         {"MCP_AUTH_EXAMPLE": "Bearer synthetic-value"},
-        {"OPENAI_API_KEY": "synthetic-value"},
-        {"LITELLM_BASE_URL": "http://user:synthetic-value@gateway/v1"},
+        {"OPENAI_API_KEY": "synthetic-value"},  # pragma: allowlist secret -- synthetic test fixture
+        {"LITELLM_BASE_URL": "http://user:synthetic-value@gateway/v1"},  # pragma: allowlist secret -- synthetic test fixture
         {"LITELLM_BASE_URL": ""},
     ],
 )
