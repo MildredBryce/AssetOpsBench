@@ -158,28 +158,14 @@ Visit the [community directory](docs/research-and-community.md#around-the-commun
 <a id="call-for-scenario-contribution"></a>
 
 
-## Team
+## Contributors
+
+Thanks to everyone who contributes to AssetOpsBench.
 
 <table>
-<tr><th colspan="4" align="left">Project Leadership</th></tr>
-<tr><td align="center"><a href="https://github.com/DhavalRepo18"><img src="https://github.com/DhavalRepo18.png" width="80" height="80" alt="Dhaval Patel — public GitHub avatar"><br>Dhaval Patel</a></td><td align="center"><a href="https://github.com/ShuxinLin"><img src="https://github.com/ShuxinLin.png" width="80" height="80" alt="Shuxin Lin — public GitHub avatar"><br>Shuxin Lin</a></td><td></td><td></td></tr>
-<tr><th colspan="4" align="left">Core Team</th></tr>
-<tr><td align="center"><a href="https://github.com/ChathurangiShyalika"><img src="https://github.com/ChathurangiShyalika.png" width="80" height="80" alt="Chathurangi Shyalika — public GitHub avatar"><br>Chathurangi Shyalika</a></td><td align="center"><a href="https://github.com/jtrayfield"><img src="https://github.com/jtrayfield.png" width="80" height="80" alt="James T. Rayfield — public GitHub avatar"><br>James T. Rayfield</a></td><td align="center"><a href="https://github.com/nianjunz"><img src="https://github.com/nianjunz.png" width="80" height="80" alt="Nianjun Zhou — public GitHub avatar"><br>Nianjun Zhou</a></td><td align="center"><a href="https://github.com/DeveloperMindset123"><img src="https://avatars.githubusercontent.com/u/109440738?v=4" width="80" height="80" alt="Ayan Das — public GitHub avatar"><br>Ayan Das</a></td></tr>
-</table>
-
-The core team includes the authors of the [public research portfolio](docs/research-and-community.md#publications), including Miaomiao Feng ([AAAI lab author record](https://scholarcommons.sc.edu/aii_fac_pub/643/)). The linked papers retain their complete author lists; the photo cards above show members with established profile links in this repository.
-
-<details>
-<summary>Additional paper authors</summary>
-
-The published AssetOpsBench author roster also includes Suryanarayana R Yarrabothula, Roman Vaculin, Natalia Martinez, Fearghal O’Donncha and Jayant Kalagnanam. Related benchmark authors include Christodoulos Constantinides, Claudio Guerrero, Sunil Dagajirao Patil, Devin Yasith De Silva, Dharmashankar Subramanian, Paul J Adams, Sal Rosato, Nicolas Constantinides, Deborah L. McGuinness, Yusheng Li, Tianjun Feng, Yunfeng Chen, Chun-Yi Tsai, Yihan Sun and Kaoutar El Maghraoui. See each [paper’s author record](docs/research-and-community.md#publications) for the full roster and contribution attribution.
-
-</details>
-
-### Contributors
-
-<table>
+<tr><td align="center"><a href="https://github.com/DhavalRepo18"><img src="https://github.com/DhavalRepo18.png" width="80" height="80" alt="Dhaval Patel — public GitHub avatar"><br>Dhaval Patel</a></td><td align="center"><a href="https://github.com/ShuxinLin"><img src="https://github.com/ShuxinLin.png" width="80" height="80" alt="Shuxin Lin — public GitHub avatar"><br>Shuxin Lin</a></td><td align="center"><a href="https://github.com/jtrayfield"><img src="https://github.com/jtrayfield.png" width="80" height="80" alt="James T. Rayfield — public GitHub avatar"><br>James T. Rayfield</a></td><td align="center"><a href="https://github.com/nianjunz"><img src="https://github.com/nianjunz.png" width="80" height="80" alt="Nianjun Zhou — public GitHub avatar"><br>Nianjun Zhou</a></td><td align="center"><a href="https://github.com/ChathurangiShyalika"><img src="https://github.com/ChathurangiShyalika.png" width="80" height="80" alt="Chathurangi Shyalika — public GitHub avatar"><br>Chathurangi Shyalika</a></td></tr>
 <tr><td align="center"><a href="https://github.com/PUSHPAK-JAISWAL"><img src="https://github.com/PUSHPAK-JAISWAL.png" width="80" height="80" alt="PUSHPAK-JAISWAL — public GitHub avatar"><br>PUSHPAK-JAISWAL</a></td><td align="center"><a href="https://github.com/bradleyjeck"><img src="https://github.com/bradleyjeck.png" width="80" height="80" alt="bradleyjeck — public GitHub avatar"><br>bradleyjeck</a></td><td align="center"><a href="https://github.com/florenzi002"><img src="https://github.com/florenzi002.png" width="80" height="80" alt="florenzi002 — public GitHub avatar"><br>florenzi002</a></td><td align="center"><a href="https://github.com/kushwaha001"><img src="https://github.com/kushwaha001.png" width="80" height="80" alt="kushwaha001 — public GitHub avatar"><br>kushwaha001</a></td><td align="center"><a href="https://mohit-gupta.me/"><img src="https://avatars.githubusercontent.com/u/52665879?v=4" width="80" height="80" alt="Mohit Gupta — public GitHub avatar"><br>Mohit Gupta</a></td></tr>
+<tr><td align="center"><a href="https://github.com/DeveloperMindset123"><img src="https://avatars.githubusercontent.com/u/109440738?v=4" width="80" height="80" alt="Ayan Das — public GitHub avatar"><br>Ayan Das</a></td></tr>
 </table>
 
 [All contributor credits and contributions →](docs/research-and-community.md#contributors)
