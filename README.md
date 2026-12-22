@@ -34,11 +34,21 @@ Run agents with MCP tools, collect their trajectories and evaluate outcomes with
 
 ## Task Coverage
 
-The published AssetOpsBench benchmark contains **141 expert-curated scenarios**, including **99 single-agent** and **42 multi-agent**, covering industrial data access, sensor–failure reasoning, time-series analysis and maintenance workflows. [Paper release](https://arxiv.org/html/2506.03828v4#S4.SS2) · [Public data](https://huggingface.co/datasets/ibm-research/AssetOpsBench)
+Public benchmarks cover industrial operations, prognostics, maintenance decisions and sensor–failure reasoning. The graphic groups selected public releases by **task family**; the matrix shows **asset-group coverage**.
 
 <p align="center">
-  <img src="docs/branding/task-coverage.svg" width="820" alt="Published AssetOpsBench release: 99 single-agent scenarios plus 42 multi-agent scenarios, 141 total. Not a count of current Harbor packages.">
+  <img src="docs/branding/task-coverage.svg" width="900" alt="Public task-family coverage for AssetOpsBench, PHMForge, DiagnosticIQ and FailureSensorIQ. Each benchmark has its own source-record counts and bar scale.">
 </p>
+
+<p align="center">
+  <img src="docs/branding/asset-coverage.svg" width="900" alt="Public task-family by asset-group matrix. Purple indicates coverage established from public source asset labels; gray means not established.">
+</p>
+
+Scenario records, QA questions and Harbor packages have different counting units. Releases overlap, so the figures are reported separately. See [release scope, taxonomy and source checksums](docs/public-coverage.md).
+
+The original paper describes **141 curated scenarios: 99 single-agent and 42 multi-agent**. [Paper release](https://arxiv.org/html/2506.03828v4#S4.SS2) · [Public data](https://huggingface.co/datasets/ibm-research/AssetOpsBench)
+
+The runtime also supports access-controlled task packages supplied separately by their owners.
 
 <a id="quick-start"></a>
 
