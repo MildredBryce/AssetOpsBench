@@ -130,7 +130,7 @@ Explore the [reuse stories and released artifacts](public-resources/research-use
 
 The portfolio below brings together AssetOpsBench and related work from its team. Tutorials, bridge contributions, and workshop material are identified separately from research papers.
 
-**Count basis (verified 2026-12-21):** the table below lists 16 distinct works: 14 conference papers and 2 preprints. Each title is counted once; tutorials, labs, bridge and workshop entries below are excluded. [NeurIPS 2026’s official paper index](https://neurips.cc/Downloads/2026) lists DiagnosticIQ and PHMForge. The README’s venue badges are conference-name labels, not official logos or endorsements.
+**Count basis (verified 2026-12-21):** the table below lists 17 distinct public papers and preprints, with venue and status identified per row. Each title is counted once; tutorials, labs, bridge and workshop entries below are excluded. [NeurIPS 2026’s official paper index](https://neurips.cc/Downloads/2026) lists DiagnosticIQ and PHMForge. The README’s venue badges are conference-name labels, not official logos or endorsements.
 
 ### Benchmarks, operational systems, and reasoning
 
@@ -143,6 +143,7 @@ The portfolio below brings together AssetOpsBench and related work from its team
 | **KDD 2026 · Datasets & Benchmarks** | [AssetOpsBench](https://arxiv.org/abs/2506.03828) | A reproducible environment for industrial agent evaluation; venue and track appear in the [official KDD paper list](https://kdd2026.kdd.org/papers/) |
 | **ACL 2026 · Industry** | [IndustryAssetEQA: A Neurosymbolic Operational Intelligence System for Embodied Question Answering in Industrial Asset Maintenance](https://arxiv.org/abs/2604.23446) | Connects telemetry representations and failure knowledge for grounded explanations |
 | **EMNLP 2026 · Findings** | [From Static Templates to Dynamic Runtime Graphs: A Survey of Workflow Optimization for LLM Agents](https://aclanthology.org/2026.findings-emnlp.1393/) | Taxonomy of static/dynamic agent workflows and structure-aware evaluation; [official accepted-paper list](https://2026.emnlp.org/program/find_papers/) |
+| **ICLR 2027** | [Multi-agent discussion gains less when dissent is withheld](https://openreview.net/forum?id=bAgpuKXLzk) | Conditions under which multi-agent discussion improves on majority voting; [public preprint](https://arxiv.org/abs/2609.38324) · [reproduction code](https://github.com/skojaku/multi-agent-discussion-withholding) |
 | **ICLR 2026** | [Adaptive Conformal Anomaly Detection with Time Series Foundation Models for Signal Monitoring](https://proceedings.iclr.cc/paper_files/paper/2026/hash/f54c9fc57aa6e1c72400cc127917fcf8-Abstract-Conference.html) | Adaptive anomaly scores using pretrained forecasting models |
 | **AAAI 2026 · Demonstration** | [AssetOpsBench-Live: Privacy-Aware Online Evaluation of Multi-Agent Performance in Industrial Operations](https://ojs.aaai.org/index.php/AAAI/article/view/42372) | Containerized submissions evaluated on hidden scenarios with diagnostic feedback |
 | **AAAI 2026** | [SPIRAL: Symbolic LLM Planning via Grounded and Reflective Search](https://ojs.aaai.org/index.php/AAAI/article/view/40975) | Symbolic planning with grounded and reflective search |
