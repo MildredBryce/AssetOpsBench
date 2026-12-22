@@ -237,7 +237,10 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                 patch.dict(
                     os.environ,
                     {
-                        "PATH": os.environ["PATH"],
+                        # code_exec runs `python`; resolve it to the test interpreter.
+                        "PATH": os.pathsep.join(
+                            (str(Path(sys.executable).parent), os.environ["PATH"])
+                        ),
                         "LITELLM_LOCAL_MODEL_COST_MAP": "True",
                         "LITELLM_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
                     },
