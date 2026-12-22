@@ -34,7 +34,10 @@ Run agents with MCP tools, collect their trajectories and evaluate outcomes with
 
 ## Task Coverage
 
-Public benchmarks cover industrial operations, prognostics, maintenance decisions and sensor–failure reasoning. The graphic groups selected public releases by **task family**; the matrix shows **asset-group coverage**.
+<details open>
+<summary><strong>Public Tasks</strong> — categories and distribution</summary>
+
+Task-family distribution and asset-group coverage for the selected public releases.
 
 <p align="center">
   <img src="docs/branding/task-coverage.svg" width="900" alt="Public task-family coverage for AssetOpsBench, PHMForge, DiagnosticIQ and FailureSensorIQ. Each benchmark has its own source-record counts and bar scale.">
@@ -44,11 +47,20 @@ Public benchmarks cover industrial operations, prognostics, maintenance decision
   <img src="docs/branding/asset-coverage.svg" width="900" alt="Public task-family by asset-group matrix. Purple indicates coverage established from public source asset labels; gray means not established.">
 </p>
 
-Scenario records, QA questions and Harbor packages have different counting units. Releases overlap, so the figures are reported separately. See [release scope, taxonomy and source checksums](docs/public-coverage.md).
+[Categories, counting units and pinned sources](docs/public-coverage.md).
 
 The original paper describes **141 curated scenarios: 99 single-agent and 42 multi-agent**. [Paper release](https://arxiv.org/html/2506.03828v4#S4.SS2) · [Public data](https://huggingface.co/datasets/ibm-research/AssetOpsBench)
 
-The runtime also supports access-controlled task packages supplied separately by their owners.
+</details>
+
+<details>
+<summary><strong>Private Evaluation</strong></summary>
+
+Access-controlled Harbor task packages, supplied separately by their owners.
+
+</details>
+
+*Public category distributions verified as of 2026-12-21 against the [pinned release files](docs/public-coverage.md#pinned-sources). Scenario records and QA records use different units; overlapping releases are reported separately. Future releases may change these distributions.*
 
 <a id="quick-start"></a>
 
