@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/scenario_review/**'
       - 'runtime/requirements-host.txt'
+      - 'runtime/isolation/compose.yaml'
       - 'docs/scenario-contributions/**'
       - '.agents/skills/review-harbor-scenario/**'
       - '.github/ISSUE_TEMPLATE/scenario-proposal.yml'
