@@ -17,8 +17,8 @@
 <a href="https://aaai.org/conference/aaai/"><img src="docs/branding/venue-aaai.svg" alt="AAAI: publication venue" height="28"></a>
 <a href="https://aaai.org/conference/iaai/"><img src="docs/branding/venue-iaai.svg" alt="IAAI: publication venue" height="28"></a>
 
-<a href="#research-and-public-resources"><img src="docs/branding/papers-count.svg" alt="17 public papers and preprints" height="28"></a>
-<a href="https://github.com/ibm-foundation/AssetOpsBench/stargazers"><img src="https://img.shields.io/github/stars/ibm-foundation/AssetOpsBench?style=flat-square&amp;label=GitHub%20Stars&amp;labelColor=182338&amp;color=4141F5" alt="GitHub Stars" height="28"></a>
+<a href="#research-and-public-resources"><img src="docs/branding/papers-count.svg" alt="17 public papers and preprints" height="20"></a>
+<a href="https://github.com/ibm-foundation/AssetOpsBench/stargazers"><img src="https://img.shields.io/github/stars/ibm-foundation/AssetOpsBench?style=flat-square&amp;label=GitHub%20Stars&amp;labelColor=182338&amp;color=4141F5" alt="GitHub Stars" height="20"></a>
 
 [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [Documentation](docs/README.md) · [Research and community](docs/research-and-community.md)
 
