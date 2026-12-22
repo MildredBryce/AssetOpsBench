@@ -6,6 +6,7 @@ import hashlib
 import importlib.metadata
 import json
 import math
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -26,7 +27,7 @@ class ValidationFailure(ValueError):
 # Allowlists: a Compose setting nobody has reviewed is rejected rather than silently accepted.
 COMPOSE_KEYS = {"name", "version", "services", "networks", "volumes"}
 SERVICE_KEYS = {
-    "image", "platform", "pull_policy", "build", "command", "entrypoint", "environment", "working_dir",
+    "image", "platform", "build", "command", "entrypoint", "environment", "working_dir",
     "user", "hostname", "labels", "init", "tty", "stdin_open", "restart", "stop_signal", "stop_grace_period",
     "depends_on", "healthcheck", "expose", "networks", "network_mode", "volumes", "tmpfs", "shm_size",
     "read_only", "cap_drop", "cap_add", "security_opt", "sysctls", "ulimits", "cpus", "mem_limit", "pids_limit"}
@@ -39,6 +40,10 @@ DEFAULT_CAPABILITIES = {
     "NET_RAW", "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT"}
 HARDENING_OPTIONS = {"no-new-privileges", "no-new-privileges:true"}
 VOLUME_NAME = re.compile(r"[A-Za-z0-9_-]+")
+# Harbor passes its whole environment to Compose, where a contributed file can read any of it as ${VAR}.
+HARBOR_ENVIRONMENT = (
+    "PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "XDG_RUNTIME_DIR",
+    "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "DOCKER_CERT_PATH", "DOCKER_TLS_VERIFY")
 
 
 def check_settings(settings, allowed, label):
@@ -170,6 +175,12 @@ def inspect_task(task_path, proposal, source_root=None):
             raise ValueError(f"{label}: build timeout exceeds validation lane")
         if config.get("gpus", 0) or config.get("tpu"):
             raise ValueError("GPU/TPU tasks need a separately approved validation lane")
+        if config.get("docker_image"):
+            raise ValueError(f"{label}: docker_image would replace the reviewed Dockerfile")
+        if "${" in str([config.get("env"), config.get("mcp_servers")]):
+            raise ValueError(f"{label}: task.toml must not read host environment variables")
+    if "${" in str([verifier.get("env"), raw.get("solution", {}).get("env")]):
+        raise ValueError("Verifier and solution settings must not read host environment variables")
     for label, config in [("agent", raw.get("agent", {})), ("verifier", verifier)]:
         value = config.get("timeout_sec")
         if type(value) not in (int, float) or not math.isfinite(value) or not 0 < value <= 1800:
@@ -245,6 +256,7 @@ def execute(task_path, proposal, jobs_dir, attempts=3, source_root=None):
     jobs_dir = Path(jobs_dir).absolute()
     jobs_dir.mkdir(parents=True, exist_ok=False)
     deadline = time.monotonic() + 4800
+    environment = {name: os.environ[name] for name in HARBOR_ENVIRONMENT if name in os.environ}
     for agent, count, reward in [("oracle", attempts, 1), ("nop", 1, 0)]:
         command = [str(Path(sys.executable).parent / "harbor"), "run",
                    "-p", str(Path(task_path).absolute()), "--agent", agent,
@@ -252,7 +264,9 @@ def execute(task_path, proposal, jobs_dir, attempts=3, source_root=None):
                    "--jobs-dir", str(jobs_dir / agent)]
         try:
             with (jobs_dir / (agent + ".log")).open("w") as log:
-                subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True,
+                # Harbor also loads .env.local from its working directory, so start it in the new jobs folder.
+                subprocess.run(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, check=True,
+                               env=environment, cwd=jobs_dir,
                                timeout=max(1, deadline - time.monotonic()))
         except subprocess.SubprocessError:
             raise ValidationFailure("Native CLI failed or exceeded lane wall time", stage=agent) from None

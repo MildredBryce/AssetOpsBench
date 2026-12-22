@@ -173,6 +173,27 @@ class PackageChecks(unittest.TestCase):
         self.compose('services:\n  main:\n    "Source Secret Marker": 1\n')
         self.assert_rejected('specialist review: unrecognized$')
 
+    def test_prebuilt_image_cannot_replace_reviewed_dockerfile(self):
+        original = (self.root / 'task.toml').read_text()
+        for table in ['[environment]\n', '[verifier.environment]\n']:
+            with self.subTest(table):
+                (self.root / 'task.toml').write_text(original.replace(table, table + 'docker_image = "example/image"\n'))
+                self.assert_rejected('docker_image')
+        (self.root / 'task.toml').write_text(original)
+        self.compose('services:\n  main:\n    image: example/image\n    pull_policy: always\n')
+        self.assert_rejected('specialist review: pull_policy')
+
+    def test_task_settings_cannot_read_host_variables(self):
+        original = (self.root / 'task.toml').read_text()
+        header = '[[environment.mcp_servers]]\nname = "x"\nurl = "http://x"\nheaders = {A = "Bearer ${HOST_KEY}"}\n'
+        for extra in ['[environment.env]\nK = "${HOST_KEY}"\n', '[verifier.env]\nK = "${HOST_KEY:-x}"\n',
+                      '[verifier.environment.env]\nK = "${HOST_KEY}"\n', '[solution.env]\nK = "${HOST_KEY}"\n', header]:
+            with self.subTest(extra):
+                (self.root / 'task.toml').write_text(original + extra)
+                self.assert_rejected('host environment variables')
+        (self.root / 'task.toml').write_text(original + '[environment.env]\nK = "literal"\n')
+        self.assertEqual(validate.inspect_task(self.root, 1)['static'], 'passed')
+
     def test_multi_step_task_rejected(self):
         self.mutate('[agent]\n', '[[steps]]\nname = "one"\n[agent]\n')
         self.assert_rejected('Multi-step')
@@ -277,6 +298,24 @@ class ExecutionChecks(unittest.TestCase):
         self.assertEqual(self.calls, ['oracle','nop'])
         self.assertEqual(report['execution'], 'control-failed')
         self.assertFalse(report['oracle']['passed']); self.assertTrue(report['nop']['passed'])
+
+    def test_harbor_receives_no_host_credentials_prompt_or_env_file(self):
+        import os
+        seen = []
+        def run(command, **kwargs):
+            # .env.local must also be absent from the working directory: Harbor loads it on startup.
+            seen.append((kwargs, sorted(p.name for p in Path(kwargs['cwd']).glob('.env*'))))
+            self.fake_run(command, **kwargs)
+        host = {'PATH': '/usr/bin', 'HOME': '/home/reviewer', 'DOCKER_HOST': 'unix:///docker.sock',
+                'EXAMPLE_API_KEY': 'host-value', 'COMPOSE_FILE': '/other.yaml'}
+        jobs = Path(self.temp.name) / 'jobs'
+        with patch.dict(os.environ, host, clear=True), patch.object(validate.subprocess, 'run', side_effect=run):
+            validate.execute(self.root, 1, jobs)
+        self.assertEqual(len(seen), 2)
+        for kwargs, env_files in seen:
+            self.assertEqual(kwargs['env'], {k: host[k] for k in ('PATH', 'HOME', 'DOCKER_HOST')})
+            self.assertEqual(kwargs['stdin'], validate.subprocess.DEVNULL)
+            self.assertEqual((kwargs['cwd'], env_files), (jobs.absolute(), []))
 
     def test_cli_failure_is_infrastructure_not_zero_reward(self):
         import subprocess
