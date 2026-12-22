@@ -113,10 +113,10 @@ The team has [announced NeurIPS 2026 acceptance for DiagnosticIQ and PHMForge](h
 | **AssetOpsBench** | Task-oriented evaluation of industrial agents; the paper describes a 141-scenario benchmark | [Dataset](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [Paper](https://arxiv.org/abs/2506.03828) |
 | **DiagnosticIQ** | Rule-to-action maintenance recommendation, with targeted robustness variants | [Paper](https://arxiv.org/abs/2605.08614) · [Dataset](https://www.kaggle.com/datasets/devindesilva1710/diagnosticiq-paper-rules) |
 | **PHMForge** | Industrial prognostics and health management; 99 scenarios in the current dataset card | [Dataset](https://huggingface.co/datasets/ibm-research/PHMForge) · [Paper](https://arxiv.org/abs/2604.01532) |
-| **FailureSensorIQ** | Sensor–failure reasoning: 8,296 multiple-choice questions across 10 industrial asset types | [Dataset](https://huggingface.co/datasets/ibm-research/FailureSensorIQ) · [Code and evaluation](https://github.com/IBM/FailureSensorIQ) |
+| **FailureSensorIQ** | Sensor–failure reasoning: 8,296 multiple-choice questions across 10 industrial asset types | [Dataset](https://huggingface.co/datasets/ibm-research/FailureSensorIQ) · [Code and evaluation](https://github.com/IBM-Labs/FailureSensorIQ) |
 | **IoTBench / ReActXen** | Natural-language industrial data access: 400+ tasks across five industrial sites, described in the associated paper | [Paper](https://aclanthology.org/2025.emnlp-industry.24/) · [Repository](https://github.com/IBM/ReActXen) |
 | **IndustryAssetEQA resources** | Telemetry-grounded question answering with a failure-mode knowledge graph; evaluated across four asset types | [Paper](https://arxiv.org/abs/2604.23446) · [Code, datasets, and graph](https://github.com/IBM/AssetOpsBench/tree/IndustryAssetEQA/IndustryAssetEQA) |
-| **Industrial embedding datasets** | Nine asset-specific retrieval datasets constructed for the embedding study | [Published study](https://aclanthology.org/2025.emnlp-industry.155/) · [Implementation](https://github.com/IBM/FailureSensorIQ/tree/main/LLM-Embeddings) |
+| **Industrial embedding datasets** | Nine asset-specific retrieval datasets constructed for the embedding study | [Published study](https://aclanthology.org/2025.emnlp-industry.155/) · [Implementation](https://github.com/IBM-Labs/FailureSensorIQ/tree/main/LLM-Embeddings) |
 
 **Use the version that matches your experiment.** Dataset repositories evolve: the Hugging Face scenario viewer showed 152 rows when reviewed, while the benchmark paper reports 141 curated scenarios. Record the dataset revision, configuration, and code commit when reporting results. [Dataset viewer →](https://huggingface.co/datasets/ibm-research/AssetOpsBench)
 
@@ -168,7 +168,7 @@ The portfolio below brings together AssetOpsBench and related work from its team
 
 **Start with a guided lab.** The [KDD tutorial](https://shuxinlin.github.io/assetopsbench-kdd-tutorial-2026/) covers environment setup, industrial MCP tools, agent execution, and evaluation.
 
-**Explore the underlying techniques.** Study the [ReActXen IoT agent tutorial](https://github.com/IBM/ReActXen/blob/main/docs/tutorial/ReActXen_IoT_Agent_EMNLP_2025.pdf), [FailureSensorIQ evaluation code](https://github.com/IBM/FailureSensorIQ), and [AssetOpsBench technical material](https://github.com/IBM/AssetOpsBench/blob/main/docs/tutorial/AssetOpsBench_Technical_Material.pdf).
+**Explore the underlying techniques.** Study the [ReActXen IoT agent tutorial](https://github.com/IBM/ReActXen/blob/main/docs/tutorial/ReActXen_IoT_Agent_EMNLP_2025.pdf), [FailureSensorIQ evaluation code](https://github.com/IBM-Labs/FailureSensorIQ), and [AssetOpsBench technical material](https://github.com/IBM/AssetOpsBench/blob/main/docs/tutorial/AssetOpsBench_Technical_Material.pdf).
 
 **Connect research to implementation.** Follow the [Harbor setup guide](harbor-runtime.md) and [contributor instructions](../CONTRIBUTING.md), select a task and agent, and retain their configuration alongside your results.
 
