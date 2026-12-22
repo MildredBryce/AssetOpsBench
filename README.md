@@ -15,6 +15,8 @@
 <a href="https://neurips.cc/Downloads/2026"><img src="docs/branding/badge-neurips-2026-diagnostic.svg" alt="DiagnosticIQ: NeurIPS 2026" height="28"></a>
 <a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/f54c9fc57aa6e1c72400cc127917fcf8-Abstract-Conference.html"><img src="docs/branding/badge-iclr-2026.svg" alt="Anomaly detection: ICLR 2026" height="28"></a>
 
+<a href="https://github.com/ibm-foundation/AssetOpsBench/stargazers"><img src="https://img.shields.io/github/stars/ibm-foundation/AssetOpsBench?style=flat-square&amp;label=GitHub%20Stars&amp;labelColor=182338&amp;color=4141F5" alt="GitHub Stars" height="28"></a>
+
 [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [Documentation](docs/README.md) · [Research and community](docs/research-and-community.md)
 
 <a href="docs/research-and-community.md#leaderboards"><img src="docs/branding/button-leaderboards.svg" alt="Leaderboards" height="40"></a>
