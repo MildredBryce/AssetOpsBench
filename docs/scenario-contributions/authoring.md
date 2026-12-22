@@ -59,7 +59,7 @@ For the primary task family, use the industrial objective: data access/integrati
 
 ## Isolate grading
 
-The agent image contains inputs and tools only. Keep reference programs, keys and verifier dependencies out of `environment/`; do not mount them into agent or code-execution services. Build the verifier from `tests/`, preinstall its dependencies and copy its checks into `/tests/`. Create artifact parent directories in that image. Declare only the artifact paths grading needs at the top level of `task.toml`.
+The agent image contains inputs and tools only. Keep reference programs, keys and verifier dependencies out of `environment/`; do not mount them into agent or code-execution services. Build the verifier from `tests/`, preinstall its dependencies and copy its checks into `/tests/`. Create artifact parent directories in that image. Declare only the artifact paths grading needs at the top level of `task.toml`. Never collect grader/log/system paths such as `/logs/verifier`, `/tests` or `/usr`. References and grading executables must not live under any declared output path. Named Compose volumes must be project-scoped local volumes: no host-bind driver options, external drivers, reused names or external networks in this lane.
 
 Use a fresh separate verifier. Code submitted by an agent is untrusted even there: if grading executes it, run it in a further constrained process/container without access to reference files or credentials. Compare results in the trusted verifier afterward. A separate container alone does not isolate code from reference files inside that same container.
 

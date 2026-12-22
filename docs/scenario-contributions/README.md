@@ -4,13 +4,13 @@ Propose → scope approval → build → validate → domain and technical revie
 
 Open an [industrial scenario proposal](https://github.com/ibm-foundation/AssetOpsBench/issues/new?template=scenario-proposal.yml). The form becomes available when this infrastructure lands on the default branch. State the industrial objective, asset classes, one primary task family, data provenance/license, deliverables, independent reference, MCP requirements and meaningful failure modes. Proposal approval is permission to develop the agreed scope, not a guarantee of inclusion or authorship.
 
-A maintainer records scope approval with the `proposal-approved` label on the issue. Create that label once in repository settings before using validation. Existing proposals can use the same issue after supplying the missing fields. Domain expertise, source rights and conflicts are reviewed by people, not inferred from an LLM verdict.
+A maintainer records scope approval with the `proposal-approved` label on the issue. This approves the proposal scope only: the label does not approve arbitrary code or automatically bind a later source commit. Before dispatch, the maintainer checks that the selected repository, SHA and task path implement that proposal; the dispatch is the separate authorization to execute that exact code. Create that label once in repository settings before using validation. Existing proposals can use the same issue after supplying the missing fields. Domain expertise, source rights and conflicts are reviewed by people, not inferred from an LLM verdict.
 
 ## Build the task
 
 Use the [authoring guide](authoring.md) and the native [Harbor task format](https://docs.harborframework.com/tasks/overview). Submit task packages to a separately designated public task repository and link its task PR back to the approved proposal. This runtime repository's release guard continues to reject `tasks/` and dataset additions. Until a task repository is designated, contributors can build in their own public repository; do not put task packages into runtime PRs.
 
-The current validation workflow accepts public repositories only. It is not a route for restricted evaluation material. Publication of a task's reference programs or test files is a separate release decision; container isolation alone does not prevent internet discovery of publicly committed answers.
+Record the implementation repository, full commit SHA and task path in the proposal when available. The current validation workflow accepts public repositories only. It is not a route for restricted evaluation material. Publication of a task's reference programs or test files is a separate release decision; container isolation alone does not prevent internet discovery of publicly committed answers.
 
 ## Review and validation
 

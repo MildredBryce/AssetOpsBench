@@ -55,3 +55,8 @@ body:
       description: Expected failures, relation to existing scenarios, implementation owner and maintenance plan. Explain genuine difficulty rather than targeting a desired low pass rate.
     validations:
       required: true
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Public implementation, when available
+      description: After scope approval, link the implementation PR/repository, full source commit SHA and task path. Do not link or attach restricted task banks.

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Inspect a public Harbor package, optionally run oracle/nop; never invoke a model."""
 import argparse
+from datetime import datetime
+import hashlib
 import importlib.metadata
 import json
 import math
@@ -8,9 +10,18 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+import time
 import tomllib
 
 HARBOR_VERSION = "0.25.0"
+
+
+class ValidationFailure(ValueError):
+    """Machine-readable validation failure; not an agent performance score."""
+    def __init__(self, reason, category="infrastructure", stage=None):
+        super().__init__(reason)
+        self.category, self.stage = category, stage
+
 
 
 def inspect_task(task_path, proposal, source_root=None):
@@ -18,6 +29,8 @@ def inspect_task(task_path, proposal, source_root=None):
     from harbor.models.task.config import TaskConfig
     import yaml
 
+    if type(proposal) is not int or proposal < 1:
+        raise ValueError("Proposal must be a positive issue number")
     task_path = Path(task_path).absolute()
     if source_root is not None and not task_path.resolve().is_relative_to(Path(source_root).resolve()):
         raise ValueError("Task path escapes its public source checkout")
@@ -53,9 +66,13 @@ def inspect_task(task_path, proposal, source_root=None):
         raise ValueError("Declare verification artifacts at top level")
     for entry in artifacts:
         source = entry if isinstance(entry, str) else entry.get("source", "")
+        if not isinstance(source, str):
+            raise ValueError("Artifact source must be a path string")
         parts = PurePosixPath(source).parts
         if (not source.startswith("/") or ".." in parts or source in {"/", "/app", "/workspace", "/root"} or
-                any(p in {"tests", "solution", ".ssh", ".aws", ".git"} for p in parts)):
+                any(p in {"tests", "solution", ".ssh", ".aws", ".git"} for p in parts) or
+                (len(parts) > 1 and parts[1] in {"logs", "etc", "usr", "bin", "sbin", "lib", "lib64", "proc", "sys", "dev", "root"}) or
+                str(PurePosixPath(source)) != source or "\x00" in source):
             raise ValueError("Artifact scope is unsafe or too broad")
     for label, config in [("agent", raw.get("environment", {})), ("verifier", verifier.get("environment", {}))]:
         for key, maximum in [("cpus", 4), ("memory_mb", 16384)]:
@@ -83,7 +100,7 @@ def inspect_task(task_path, proposal, source_root=None):
         if compose.get("include") or compose.get("secrets") or compose.get("configs"):
             raise ValueError("Compose imports and host-sourced configs need specialist review")
         for network in compose.get("networks", {}).values():
-            if isinstance(network, dict) and (network.get("external") or network.get("driver") == "host"):
+            if isinstance(network, dict) and (network.get("external") or network.get("name") or network.get("driver") == "host"):
                 raise ValueError("External/host networks are not allowed")
         for service in compose.get("services", {}).values():
             if service.get("extends") or service.get("secrets") or service.get("configs") or service.get("security_opt"):
@@ -111,46 +128,92 @@ def inspect_task(task_path, proposal, source_root=None):
                         raise ValueError("Host mounts are not allowed in this lane")
                 elif ":" in mount and not re.fullmatch(r"[A-Za-z0-9_-]+", mount.split(":", 1)[0]):
                     raise ValueError("Host mounts are not allowed in this lane")
-        if any(v.get("external") for v in compose.get("volumes", {}).values() if isinstance(v, dict)):
-            raise ValueError("External shared volumes are not allowed")
+        for volume in compose.get("volumes", {}).values():
+            if volume is not None and not isinstance(volume, dict):
+                raise ValueError("Malformed Compose volume definition")
+            if isinstance(volume, dict) and (any(volume.get(k) for k in ("external", "name", "driver_opts")) or
+                                             volume.get("driver", "local") != "local"):
+                raise ValueError("Only project-scoped local volumes without driver options are allowed")
     # Native loader validates config, artifacts and input/test paths. No task script is executed here.
-    Task(task_path)
+    task = Task(task_path)
     return {"schema": "aob.scenario-validation.v1", "static": "passed", "proposal": proposal,
-            "harbor_version": HARBOR_VERSION, "execution": "not-run"}
+            "harbor_version": HARBOR_VERSION, "execution": "not-run",
+            "task_name": task.name, "task_checksum": task.checksum,
+            "validator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
 
 
-def summarize_trials(job_dir, expected_count, expected_reward):
-    trials = []
-    for file in Path(job_dir).rglob("result.json"):
-        result = json.loads(file.read_text())
-        if "trial_name" not in result:
-            continue
-        if result.get("exception_info") is not None or not result.get("finished_at"):
-            raise ValueError("Infrastructure failure or unfinished trial; not a task failure")
+def summarize_trials(job_dir, expected_count, expected_reward, *, agent, task_name, task_checksum):
+    # Native layout: <phase>/<job>/<trial>/result.json. Never read artifacts/**/result.json.
+    files = sorted(Path(job_dir).glob("*/*/result.json"))
+    if len(files) != expected_count:
+        raise ValidationFailure("Expected native trial count not observed", stage=agent)
+    trials, seen, hashes = [], set(), set()
+    for file in files:
+        try:
+            result = json.loads(file.read_text())
+        except (OSError, ValueError):
+            raise ValidationFailure("Unreadable native result", stage=agent) from None
+        if not isinstance(result, dict):
+            raise ValidationFailure("Malformed native result", stage=agent)
+        name = result.get("trial_name")
+        if not name or name != file.parent.name or name in seen:
+            raise ValidationFailure("Invalid or duplicate native trial identity", stage=agent)
+        seen.add(name)
+        if result.get("exception_info") is not None:
+            raise ValidationFailure("Native trial recorded an infrastructure exception", stage=agent)
+        try:
+            started = datetime.fromisoformat(result["started_at"].replace("Z", "+00:00"))
+            finished = datetime.fromisoformat(result["finished_at"].replace("Z", "+00:00"))
+            if finished < started: raise ValueError("reversed timestamps")
+            config = result["config"]
+            if (config["agent"]["name"] != agent or config["agent"].get("model_name") or
+                    result["task_name"] != task_name or result["task_checksum"] != task_checksum or
+                    result["verifier_environment_mode"] != "separate"):
+                raise ValueError("identity mismatch")
+        except (KeyError, TypeError, AttributeError, ValueError):
+            raise ValidationFailure("Unfinished, stale or mismatched native trial", stage=agent) from None
         verifier_result = result.get("verifier_result")
         rewards = verifier_result.get("rewards") if isinstance(verifier_result, dict) else None
         reward = rewards.get("reward") if isinstance(rewards, dict) else None
-        if type(reward) not in (int, float) or not math.isfinite(reward) or reward != expected_reward:
-            raise ValueError("Missing, invalid or unexpected native reward")
+        if type(reward) not in (int, float) or not math.isfinite(reward) or reward not in (0, 1):
+            raise ValidationFailure("Missing or invalid binary reward", stage=agent)
         trials.append(reward)
-    if len(trials) != expected_count:
-        raise ValueError("Expected trial count not observed")
-    return {"trials": len(trials), "expected_reward": expected_reward, "passed": True}
+        hashes.add(hashlib.sha256(file.read_bytes()).hexdigest())
+    if len(hashes) != expected_count:
+        raise ValidationFailure("Repeated native result evidence", stage=agent)
+    report = {"trials": len(trials), "expected_reward": expected_reward,
+              "matched": sum(r == expected_reward for r in trials),
+              "passed": all(r == expected_reward for r in trials),
+              "result_sha256": sorted(hashes)}
+    return report
 
 
 def execute(task_path, proposal, jobs_dir, attempts=3, source_root=None):
+    if type(attempts) is not int or not 1 <= attempts <= 3:
+        raise ValueError("Oracle attempts must be between one and three")
     report = inspect_task(task_path, proposal, source_root)
     jobs_dir = Path(jobs_dir).absolute()
     jobs_dir.mkdir(parents=True, exist_ok=False)
+    deadline = time.monotonic() + 4800
     for agent, count, reward in [("oracle", attempts, 1), ("nop", 1, 0)]:
         command = [str(Path(sys.executable).parent / "harbor"), "run",
                    "-p", str(Path(task_path).absolute()), "--agent", agent,
                    "--n-attempts", str(count), "--n-concurrent", "1",
                    "--jobs-dir", str(jobs_dir / agent)]
-        with (jobs_dir / (agent + ".log")).open("w") as log:
-            subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=10000)
-        report[agent] = summarize_trials(jobs_dir / agent, count, reward)
-    report["execution"] = "passed"
+        try:
+            with (jobs_dir / (agent + ".log")).open("w") as log:
+                subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True,
+                               timeout=max(1, deadline - time.monotonic()))
+        except subprocess.SubprocessError:
+            raise ValidationFailure("Native CLI failed or exceeded lane wall time", stage=agent) from None
+        from harbor.models.task.task import Task
+        if Task(Path(task_path)).checksum != report["task_checksum"]:
+            raise ValidationFailure("Task files changed during execution", stage=agent)
+        report[agent] = summarize_trials(jobs_dir / agent, count, reward, agent=agent,
+                                        task_name=report["task_name"], task_checksum=report["task_checksum"])
+    report["execution"] = "passed" if report["oracle"]["passed"] and report["nop"]["passed"] else "control-failed"
+    report["status"] = report["execution"]
+
     return report
 
 
@@ -167,9 +230,12 @@ if __name__ == "__main__":
         if args.execute and args.jobs_dir is None:
             raise ValueError("--jobs-dir is required for execution and must not already exist")
         result = execute(args.task, args.proposal, args.jobs_dir, source_root=args.source_root) if args.execute else inspect_task(args.task, args.proposal, args.source_root)
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
+    except Exception as error:
         result = {"schema": "aob.scenario-validation.v1", "status": "failed",
-                  "error_type": type(error).__name__, "detail": str(error)}
+                  "category": getattr(error, "category", "static-or-setup"),
+                  "stage": getattr(error, "stage", None), "error_type": type(error).__name__,
+                  "detail": str(error) if type(error) is ValueError or isinstance(error, ValidationFailure)
+                  else "Native schema, input or setup error; inspect local logs"}
         if args.summary:
             args.summary.parent.mkdir(parents=True, exist_ok=True)
             args.summary.write_text(json.dumps(result, indent=2) + "\n")
@@ -179,3 +245,6 @@ if __name__ == "__main__":
         args.summary.parent.mkdir(parents=True, exist_ok=True)
         args.summary.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result))
+
+    if result.get("execution") == "control-failed":
+        raise SystemExit(1)

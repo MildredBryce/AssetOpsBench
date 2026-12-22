@@ -5,6 +5,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
@@ -23,6 +24,17 @@ class PackageChecks(unittest.TestCase):
         p = self.root / 'task.toml'
         self.assertIn(old, p.read_text())
         p.write_text(p.read_text().replace(old, new))
+
+    def test_malformed_yaml_emits_sanitized_failure_summary(self):
+        import subprocess
+        (self.root / 'environment/docker-compose.yaml').write_text('services: [source-secret-marker\n')
+        summary = Path(self.temp.name) / 'summary.json'
+        run = subprocess.run([sys.executable, str(SCRIPTS/'validate.py'), str(self.root),
+                              '--proposal','1','--summary',str(summary)],capture_output=True,text=True)
+        self.assertEqual(run.returncode,1)
+        report = json.loads(summary.read_text())
+        self.assertEqual(report['status'],'failed')
+        self.assertNotIn('source-secret-marker',summary.read_text())
 
     def test_native_valid_fixture(self):
         self.assertEqual(validate.inspect_task(self.root, 1)['static'], 'passed')
@@ -70,6 +82,22 @@ class PackageChecks(unittest.TestCase):
             (self.root / 'environment/docker-compose.yaml').write_text(text)
             with self.assertRaises(ValueError): validate.inspect_task(self.root, 1)
 
+    def test_named_volume_driver_bind_and_reuse_rejected(self):
+        for definition in ['driver_opts:\n      type: none\n      o: bind\n      device: /',
+                           'name: existing-volume', 'driver: nfs']:
+            (self.root / 'environment/docker-compose.yaml').write_text(
+                'services:\n  main:\n    volumes: [exchange:/workspace-share]\nvolumes:\n  exchange:\n    '+definition+'\n')
+            with self.assertRaises(ValueError): validate.inspect_task(self.root, 1)
+
+    def test_grader_and_system_artifact_paths_rejected(self):
+        original = (self.root / 'task.toml').read_text()
+        for path in ['/logs/verifier','/etc/passwd','/usr/bin/python','/proc','/app//output']:
+            (self.root / 'task.toml').write_text(original.replace('/app/output',path))
+            with self.assertRaises(ValueError): validate.inspect_task(self.root, 1)
+
+    def test_zero_proposal_rejected(self):
+        with self.assertRaises(ValueError): validate.inspect_task(self.root, 0)
+
     def test_task_owned_volume_accepted(self):
         (self.root / 'environment/docker-compose.yaml').write_text('services:\n  main:\n    volumes:\n      - exchange:/workspace-share\nvolumes:\n  exchange: {}\n')
         self.assertEqual(validate.inspect_task(self.root, 1)['static'], 'passed')
@@ -80,42 +108,116 @@ class ResultChecks(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name)
-        self.result = {'trial_name': 'synthetic', 'finished_at': '2026-01-01', 'exception_info': None,
+        self.trial = self.path / 'job/trial-1'
+        self.trial.mkdir(parents=True)
+        self.result = {'trial_name': 'trial-1', 'task_name': 'synthetic', 'task_checksum': 'fixture-digest',
+                       'started_at': '2026-01-01T00:00:00Z', 'finished_at': '2026-01-01T00:00:01Z',
+                       'exception_info': None, 'verifier_environment_mode': 'separate',
+                       'config': {'agent': {'name': 'oracle', 'model_name': None}},
                        'verifier_result': {'rewards': {'reward': 1}}}
 
-    def write(self): (self.path / 'result.json').write_text(json.dumps(self.result))
+    def write(self): (self.trial / 'result.json').write_text(json.dumps(self.result))
+    def summarize(self, count=1, reward=1):
+        return validate.summarize_trials(self.path, count, reward, agent='oracle',
+                                         task_name='synthetic', task_checksum='fixture-digest')
 
     def test_valid_reward(self):
-        self.write(); self.assertTrue(validate.summarize_trials(self.path, 1, 1)['passed'])
+        self.write(); self.assertTrue(self.summarize()['passed'])
 
     def test_empty_job_not_a_pass(self):
-        with self.assertRaises(ValueError): validate.summarize_trials(self.path, 1, 1)
+        with self.assertRaises(validate.ValidationFailure): self.summarize()
 
     def test_missing_reward_is_not_a_failure_score(self):
         self.result['verifier_result'] = None; self.write()
-        with self.assertRaises(ValueError): validate.summarize_trials(self.path, 1, 0)
+        with self.assertRaises(validate.ValidationFailure): self.summarize(reward=0)
 
-    def test_infrastructure_exception_rejected(self):
+    def test_infrastructure_exception_classified(self):
         self.result['exception_info'] = {'exception_type': 'TimeoutError'}; self.write()
-        with self.assertRaises(ValueError): validate.summarize_trials(self.path, 1, 1)
+        with self.assertRaises(validate.ValidationFailure) as caught: self.summarize()
+        self.assertEqual(caught.exception.category, 'infrastructure')
 
-    def test_boolean_and_nonfinite_rewards_rejected(self):
-        for value in [True, float('nan'), float('inf')]:
+    def test_boolean_nonfinite_and_nonbinary_rewards_rejected(self):
+        for value in [True, float('nan'), float('inf'), 0.5]:
             self.result['verifier_result']['rewards']['reward'] = value; self.write()
-            with self.assertRaises(ValueError): validate.summarize_trials(self.path, 1, 1)
+            with self.assertRaises(validate.ValidationFailure): self.summarize()
 
     def test_malformed_reward_containers_rejected(self):
         for value in [None, [], 'reward']:
             self.result['verifier_result'] = {'rewards': value}; self.write()
-            with self.assertRaises(ValueError): validate.summarize_trials(self.path, 1, 1)
+            with self.assertRaises(validate.ValidationFailure): self.summarize()
 
-    def test_noop_success_rejected(self):
+    def test_control_failure_reported_separately(self):
         self.write()
-        with self.assertRaises(ValueError): validate.summarize_trials(self.path, 1, 0)
+        report = self.summarize(reward=0)
+        self.assertFalse(report['passed']); self.assertEqual(report['matched'], 0)
 
-    def test_stale_extra_trial_rejected(self):
+    def test_wrong_trial_count_rejected(self):
         self.write()
-        with self.assertRaises(ValueError): validate.summarize_trials(self.path, 2, 1)
+        with self.assertRaises(validate.ValidationFailure): self.summarize(count=2)
+
+    def test_nested_artifact_result_not_counted(self):
+        self.write(); extra = self.trial / 'artifacts/app/output/result.json'
+        extra.parent.mkdir(parents=True); extra.write_text(json.dumps(self.result))
+        self.assertTrue(self.summarize()['passed'])
+
+    def test_stale_wrong_agent_and_shared_results_rejected(self):
+        import copy
+        original = copy.deepcopy(self.result)
+        for field, value in [('task_checksum','old'), ('task_name','other'), ('verifier_environment_mode','shared')]:
+            self.result = copy.deepcopy(original); self.result[field] = value; self.write()
+            with self.assertRaises(validate.ValidationFailure): self.summarize()
+        self.result = copy.deepcopy(original); self.result['config']['agent']['name'] = 'nop'; self.write()
+        with self.assertRaises(validate.ValidationFailure): self.summarize()
+
+    def test_missing_or_reversed_timestamps_rejected(self):
+        for value in [None, '', '2025-01-01T00:00:00Z']:
+            self.result['finished_at'] = value; self.write()
+            with self.assertRaises(validate.ValidationFailure): self.summarize()
+
+
+class ExecutionChecks(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = make_smoke_task.make_task(Path(self.temp.name) / 'task')
+        self.calls = []
+        self.expected = validate.inspect_task(self.root, 1)
+
+    def fake_run(self, command, **kwargs):
+        agent = command[command.index('--agent') + 1]; self.calls.append(agent)
+        count = int(command[command.index('--n-attempts') + 1])
+        out = Path(command[command.index('--jobs-dir') + 1])
+        for i in range(count):
+            name = f'{agent}-{i}'; directory = out / 'native-job' / name; directory.mkdir(parents=True)
+            result = {'trial_name': name, 'task_name': self.expected['task_name'],
+                      'task_checksum': self.expected['task_checksum'],
+                      'started_at': '2026-01-01T00:00:00Z', 'finished_at': '2026-01-01T00:00:01Z',
+                      'config': {'agent': {'name': agent, 'model_name': None}},
+                      'verifier_environment_mode': 'separate', 'exception_info': None,
+                      'verifier_result': {'rewards': {'reward': 0}}}
+            (directory / 'result.json').write_text(json.dumps(result))
+
+    def test_failed_oracle_still_collects_noop_control(self):
+        with patch.object(validate.subprocess, 'run', side_effect=self.fake_run):
+            report = validate.execute(self.root, 1, Path(self.temp.name) / 'jobs')
+        self.assertEqual(self.calls, ['oracle','nop'])
+        self.assertEqual(report['execution'], 'control-failed')
+        self.assertFalse(report['oracle']['passed']); self.assertTrue(report['nop']['passed'])
+
+    def test_cli_failure_is_infrastructure_not_zero_reward(self):
+        import subprocess
+        with patch.object(validate.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, ['harbor'])):
+            with self.assertRaises(validate.ValidationFailure) as caught:
+                validate.execute(self.root, 1, Path(self.temp.name) / 'jobs')
+        self.assertEqual(caught.exception.category, 'infrastructure')
+        self.assertEqual(caught.exception.stage, 'oracle')
+
+    def test_task_mutation_is_not_accepted_as_fresh_evidence(self):
+        def run(command, **kwargs):
+            self.fake_run(command, **kwargs)
+            (self.root / 'instruction.md').write_text('Changed after execution')
+        with patch.object(validate.subprocess, 'run', side_effect=run):
+            with self.assertRaises(validate.ValidationFailure):
+                validate.execute(self.root, 1, Path(self.temp.name) / 'jobs')
 
 
 class PublicGateChecks(unittest.TestCase):
@@ -140,6 +242,15 @@ class PublicGateChecks(unittest.TestCase):
             return {'state': 'open', 'labels': []} if '/issues/' in path else self.getter(path)
         with self.assertRaises(ValueError): self.call(get)
 
+    def test_wrong_commit_and_closed_or_pr_proposals_rejected(self):
+        for override in [{'sha':'wrong'}, {'state':'closed','labels':[{'name':'proposal-approved'}]},
+                         {'state':'open','labels':[{'name':'proposal-approved'}], 'pull_request':{}}]:
+            def get(path):
+                if ('sha' in override and '/commits/' in path) or ('state' in override and '/issues/' in path):
+                    return override
+                return self.getter(path)
+            with self.assertRaises(ValueError): self.call(get)
+
     def test_ref_and_path_injection_rejected_before_network(self):
         for sha, path in [('main', 'tasks/family/task'), (self.sha, '../tasks/family/task'),
                           (self.sha, 'tasks/family/task;echo'), (self.sha, '/tasks/family/task')]:
@@ -159,14 +270,21 @@ class ReviewFiles(unittest.TestCase):
         checkouts = [step for step in steps if step.get('uses', '').startswith('actions/checkout@')]
         self.assertEqual(len(checkouts), 2)
         self.assertTrue(all(step['with']['persist-credentials'] == 'false' for step in checkouts))
-        self.assertEqual(checkouts[0]['with']['ref'], '${{ github.event.repository.default_branch }}')
+        self.assertEqual(checkouts[0]['with']['ref'], '${{ github.sha }}')
+        self.assertIn('github.event.repository.default_branch', workflow['jobs']['validate']['if'])
         self.assertLess(next(i for i,x in enumerate(steps) if 'public_source.py' in x.get('run','')), steps.index(checkouts[1]))
         self.assertNotIn('secrets.', (root / '.github/workflows/scenario-validation.yml').read_text())
         self.assertNotIn('pull_request_target', (root / '.github/workflows/scenario-contribution-checks.yml').read_text())
 
+    def test_runtime_pin_matches_review_tool(self):
+        requirements = (SCRIPTS.parents[1] / 'runtime/requirements-host.txt').read_text().splitlines()
+        self.assertIn('harbor==' + validate.HARBOR_VERSION, requirements)
+
     def test_rubric_is_parseable_and_has_unique_criteria(self):
         p = SCRIPTS.parents[1] / 'docs/scenario-contributions/implementation-rubric.toml'
-        d = tomllib.loads(p.read_text())['criteria']
+        from harbor.cli.quality_checker.models import load_rubric, CheckOutcome
+        d = [c.model_dump() for c in load_rubric(p).criteria]
+        self.assertEqual({x.value for x in CheckOutcome}, {'pass','fail','not_applicable'})
         self.assertEqual(len(d), len({c['name'] for c in d}))
         self.assertTrue(all(c['guidance'].strip() and c['description'].strip() for c in d))
 
