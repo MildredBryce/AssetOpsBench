@@ -34,33 +34,13 @@ Run agents with MCP tools, collect their trajectories and evaluate outcomes with
 
 ## Task Coverage
 
-<details open>
-<summary><strong>Public Tasks</strong> — categories and distribution</summary>
-
-Task-family distribution and asset-group coverage for the selected public releases.
+[**Public**](docs/public-tasks.md) | [Private](docs/private-evaluation.md)
 
 <p align="center">
   <img src="docs/branding/task-coverage.svg" width="900" alt="Public task-family coverage for AssetOpsBench, PHMForge, DiagnosticIQ and FailureSensorIQ. Each benchmark has its own source-record counts and bar scale.">
 </p>
 
-<p align="center">
-  <img src="docs/branding/asset-coverage.svg" width="900" alt="Public task-family by asset-group matrix. Purple indicates coverage established from public source asset labels; gray means not established.">
-</p>
-
-[Categories, counting units and pinned sources](docs/public-coverage.md).
-
-The original paper describes **141 curated scenarios: 99 single-agent and 42 multi-agent**. [Paper release](https://arxiv.org/html/2506.03828v4#S4.SS2) · [Public data](https://huggingface.co/datasets/ibm-research/AssetOpsBench)
-
-</details>
-
-<details>
-<summary><strong>Private Evaluation</strong></summary>
-
-Access-controlled Harbor task packages, supplied separately by their owners.
-
-</details>
-
-*Public category distributions verified as of 2026-12-21 against the [pinned release files](docs/public-coverage.md#pinned-sources). Scenario records and QA records use different units; overlapping releases are reported separately. Future releases may change these distributions.*
+*Public distribution verified as of 2026-12-21 against the [pinned release files](docs/public-coverage.md#pinned-sources). Counts use each release’s stated units; overlapping releases are reported separately.*
 
 <a id="quick-start"></a>
 
