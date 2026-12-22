@@ -15,4 +15,6 @@ The [project overview](../README.md) is the starting point for setup and navigat
 
 Supporting public records: [research use](public-resources/research-use.md), [coverage and events](public-resources/coverage-and-events.md), [dated metrics](public-resources/metrics.md), [citation audit](public-resources/citation-audit.md) and [resource catalog](public-resources/resource-catalog.md).
 
+[Propose and author a scenario](scenario-contributions/README.md) · [Scenario authoring](scenario-contributions/authoring.md) · [Validation pipeline](scenario-contributions/validation.md)
+
 [Logo and icon](branding/README.md)
