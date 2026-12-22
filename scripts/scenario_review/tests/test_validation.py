@@ -297,6 +297,40 @@ class RequestChecks(unittest.TestCase):
                 public_source.check_request('owner/request',self.sha,'owner/runtime',get=get)
 
 
+    def run_cli(self, getter):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'outputs'
+            capture = io.StringIO()
+            with contextlib.redirect_stdout(capture):
+                code = public_source.main(['--request-repository','owner/request',
+                    '--request-sha',self.sha,'--proposal-repository','owner/runtime',
+                    '--github-output',str(output)],get=getter)
+            return code, json.loads(capture.getvalue()), output.read_text() if output.exists() else None
+
+    def test_blocked_source_emits_json_and_no_checkout_outputs(self):
+        def get(path):
+            if '/issues/' in path: return {'state':'open','labels':[]}
+            return self.request_getter(path)
+        code, report, output = self.run_cli(get)
+        self.assertEqual(code,1); self.assertEqual(report['status'],'blocked')
+        self.assertEqual(report['category'],'policy'); self.assertIsNone(output)
+
+    def test_api_outage_emits_sanitized_infrastructure_failure(self):
+        import urllib.error
+        def get(path): raise urllib.error.URLError('source-payload-marker')
+        code, report, output = self.run_cli(get)
+        self.assertEqual(code,1); self.assertEqual(report['category'],'infrastructure')
+        self.assertNotIn('source-payload-marker',json.dumps(report)); self.assertIsNone(output)
+
+    def test_success_emits_only_validated_checkout_outputs(self):
+        code, report, output = self.run_cli(self.request_getter)
+        self.assertEqual(code,0); self.assertEqual(report['status'],'passed')
+        self.assertEqual(set(line.split('=',1)[0] for line in output.splitlines()),
+                         {'repository','sha','task_path','proposal'})
+
+
 class ReviewFiles(unittest.TestCase):
     def test_workflows_keep_execution_approved_pr_scoped_and_read_only(self):
         import yaml

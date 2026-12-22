@@ -5,6 +5,7 @@ import base64
 import json
 import re
 import urllib.request
+import urllib.error
 from pathlib import Path, PurePosixPath
 import tomllib
 
@@ -73,16 +74,34 @@ def check_request(request_repository, request_sha, proposal_repository, get=get_
     return report
 
 
-if __name__ == "__main__":
+def main(argv=None, get=get_public):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("request-repository", "request-sha", "proposal-repository"):
         parser.add_argument("--" + name, required=True)
     parser.add_argument('--github-output', type=Path)
-    args = parser.parse_args()
-    report = check_request(args.request_repository, args.request_sha, args.proposal_repository)
+    args = parser.parse_args(argv)
+    try:
+        report = check_request(args.request_repository, args.request_sha, args.proposal_repository, get=get)
+    except Exception as error:
+        # A rejected request is not a task failure; API/setup outages are not policy violations.
+        infrastructure = isinstance(error, (OSError, urllib.error.URLError, json.JSONDecodeError))
+        blocked = type(error) is ValueError
+        report = {"schema": "aob.scenario-source.v1", "stage": "public-source",
+                  "status": "blocked" if blocked else "failed",
+                  "category": "infrastructure" if infrastructure else "policy" if blocked else "setup",
+                  "error_type": type(error).__name__,
+                  "detail": str(error) if blocked else "Public source lookup or setup failed; no task executed"}
+        print(json.dumps(report))
+        return 1
+    report.update(schema="aob.scenario-source.v1", status="passed")
     if args.github_output:
         # Values have already passed strict identity/type checks: no newlines or expressions.
         with args.github_output.open('a') as output:
             for key in ('repository','sha','task_path','proposal'):
                 output.write(f'{key}={report[key]}\n')
     print(json.dumps(report))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
