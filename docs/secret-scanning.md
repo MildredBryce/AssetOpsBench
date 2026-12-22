@@ -28,7 +28,7 @@ python scripts/check_task_data.py
 python scripts/check_runtime_release.py
 ```
 
-All three checks use the Git index by default. CI passes explicit base and head revisions to the data and release checks. An allowlisted file must still pass the separate runtime release check. See [runtime verification](docs/harbor-runtime.md#verify-the-runtime) for tests and [agent isolation](docs/harbor-runtime.md#isolate-the-agent-from-couchdb) for credential scoping.
+All three checks use the Git index by default. CI passes explicit base and head revisions to the data and release checks. An allowlisted file must still pass the separate runtime release check. See [runtime verification](harbor-runtime.md#verify-the-runtime) for tests and [agent isolation](harbor-runtime.md#isolate-the-agent-from-couchdb) for credential scoping.
 
 ## Findings and false positives
 

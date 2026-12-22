@@ -2,7 +2,6 @@
 
 import logging
 import tempfile
-import tomllib
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,9 +12,6 @@ from harbor.trial.network_policy import inference_endpoint_host, resolve_trial_n
 from harbor.trial.trial import Trial
 
 from agents.stirrup_agent.adapter import StirrupAgent
-
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 class NetworkPolicyTests(unittest.TestCase):
@@ -60,7 +56,7 @@ class NetworkPolicyTests(unittest.TestCase):
             agent = StirrupAgent(
                 logs_dir=Path(directory), environment_logs_dir=Path(directory),
                 model_name="openai/local-test", base_url="https://gateway.example:8443/v1",
-                extra_env={"LITELLM_API_KEY": "local-test-only"}, context_window_tokens=20_000, shell_timeout_sec=60, time_budget_sec=120,
+                extra_env={"LITELLM_API_KEY": "local-test-only"}, context_window_tokens=20_000, shell_timeout_sec=60, time_budget_sec=120,  # pragma: allowlist secret -- synthetic test fixture
             )
             context = SimpleNamespace(
                 task=SimpleNamespace(config=self.task),
