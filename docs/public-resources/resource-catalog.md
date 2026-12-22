@@ -25,7 +25,7 @@ Add tags for secondary roles. A benchmark dataset remains a `dataset`; tags can 
 
 For coverage, record `publisher`, `author`, `published_on`, `relationship` (team, collaborator, external, or unknown), `format`, `original_source`, `verification_status`, and `correction_notes`. A syndicated copy links back to the original and does not count as a new original article. Store positive, neutral, and critical commentary with the same attribution standards.
 
-The initial [coverage and events inventory](COVERAGE_AND_EVENTS.md) supplies researched entries for these types.
+The initial [coverage and events inventory](coverage-and-events.md) supplies researched entries for these types.
 
 ## Record the facts once
 
@@ -87,13 +87,13 @@ DiagnosticIQ and PHMForge have dedicated entries in the overview. Link their pap
 
 ## Research-use and citation records
 
-Track impact for each benchmark family, using the [research-use register](RESEARCH_USE.md). Record `resource_id`, `citing_work`, `authors`, `author_overlap`, `study_version`, `evidence_location`, and `relationship`: `evaluated_on`, `extended`, `cited`, `discussed`, or `prospective_use`. An external article about AOB does not establish experimental reuse of FailureSensorIQ or another family member. Include a bibliographic index and retrieval date before publishing any citation count.
+Track impact for each benchmark family, using the [research-use register](research-use.md). Record `resource_id`, `citing_work`, `authors`, `author_overlap`, `study_version`, `evidence_location`, and `relationship`: `evaluated_on`, `extended`, `cited`, `discussed`, or `prospective_use`. An external article about AOB does not establish experimental reuse of FailureSensorIQ or another family member. Include a bibliographic index and retrieval date before publishing any citation count.
 
 For downstream reuse, record the exact training/evaluation split, whether weights or outputs are released, any fallback or synthetic data path, modified scoring, artifact revision, and whether an actual run is evidenced. A dataset loader, a model card, a saved experiment, and a citation support different claims.
 
 ### Additional released scenario extension
 
-The [smart-grid transformer dataset](https://huggingface.co/datasets/rohithkanathur/assetopsbench-transformer-scenarios-dataset/blob/e3a0664ca455eb58be5fc5f3298bb06691cbb9bf/README.md) publishes 50 evaluation scenarios from a Columbia HPML project, with a Parquet data file and structured grading-rubric field. It extends the AOB task format; it does not increase the canonical scenario count. [Code-level integrations and limits](RESEARCH_USE.md#additional-artifacts-from-the-deeper-cross-family-pass--november-10).
+The [smart-grid transformer dataset](https://huggingface.co/datasets/rohithkanathur/assetopsbench-transformer-scenarios-dataset/blob/e3a0664ca455eb58be5fc5f3298bb06691cbb9bf/README.md) publishes 50 evaluation scenarios from a Columbia HPML project, with a Parquet data file and structured grading-rubric field. It extends the AOB task format; it does not increase the canonical scenario count. [Code-level integrations and limits](research-use.md#additional-artifacts-from-the-deeper-cross-family-pass--november-10).
 
 ### Further execution and evaluation artifacts
 
@@ -101,4 +101,4 @@ The [smart-grid transformer dataset](https://huggingface.co/datasets/rohithkanat
 
 ### Hydraulic-rig environment extension
 
-The [Edward-H26 fork](https://github.com/Edward-H26/AssetOpsBench/blob/106ee90e3b3e13c69a280a50221b3b7a600ef7e3/docs/hydraulic_rig/README.md) implements a timed hydraulic-rig environment, action/diagnosis MCP tools, and Gymnasium/OpenEnv interfaces. It reuses the IndustryAssetEQA facts-file format and a pinned 17-scenario AOB subset. [Evidence and release limitations](RESEARCH_USE.md#hydraulic-rig-adaptation--november-10); no additional trained model or canonical benchmark score is claimed.
+The [Edward-H26 fork](https://github.com/Edward-H26/AssetOpsBench/blob/106ee90e3b3e13c69a280a50221b3b7a600ef7e3/docs/hydraulic_rig/README.md) implements a timed hydraulic-rig environment, action/diagnosis MCP tools, and Gymnasium/OpenEnv interfaces. It reuses the IndustryAssetEQA facts-file format and a pinned 17-scenario AOB subset. [Evidence and release limitations](research-use.md#hydraulic-rig-adaptation--november-10); no additional trained model or canonical benchmark score is claimed.
