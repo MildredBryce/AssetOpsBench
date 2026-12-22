@@ -17,7 +17,7 @@
 <a href="https://aaai.org/conference/aaai/"><img src="docs/branding/venue-aaai.svg" alt="AAAI: publication venue" height="28"></a>
 <a href="https://aaai.org/conference/iaai/"><img src="docs/branding/venue-iaai.svg" alt="IAAI: publication venue" height="28"></a>
 
-<a href="#research-and-public-resources"><img src="docs/branding/papers-count.svg" alt="15 papers and preprints: 13 conference papers and 2 preprints" height="28"></a>
+<a href="#research-and-public-resources"><img src="docs/branding/papers-count.svg" alt="16 papers and preprints: 14 conference papers and 2 preprints" height="28"></a>
 <a href="https://github.com/ibm-foundation/AssetOpsBench/stargazers"><img src="https://img.shields.io/github/stars/ibm-foundation/AssetOpsBench?style=flat-square&amp;label=GitHub%20Stars&amp;labelColor=182338&amp;color=4141F5" alt="GitHub Stars" height="28"></a>
 
 [Paper](https://arxiv.org/abs/2506.03828) · [Data](https://huggingface.co/datasets/ibm-research/AssetOpsBench) · [Documentation](docs/README.md) · [Research and community](docs/research-and-community.md)
@@ -37,10 +37,12 @@ Run agents with MCP tools, collect their trajectories and evaluate outcomes with
 
 ## Task Coverage
 
-[Public task distribution](docs/public-tasks.md)
-
 <p align="center">
   <img src="docs/branding/task-coverage.svg" width="900" alt="Public task-family coverage for AssetOpsBench, PHMForge, DiagnosticIQ and FailureSensorIQ. Each benchmark has its own source-record counts and bar scale.">
+</p>
+
+<p align="center">
+  <img src="docs/branding/asset-coverage.svg" width="900" alt="Public task-family by asset-group coverage. Purple indicates coverage established from public source asset labels; gray means not established.">
 </p>
 
 *Public distribution verified as of 2026-12-21 against the [pinned release files](docs/public-coverage.md#pinned-sources). Counts use each release’s stated units; overlapping releases are reported separately.*
@@ -167,7 +169,7 @@ Thanks to everyone who contributes to AssetOpsBench.
 
 ## Research and public resources
 
-**15 papers and preprints across the team’s research portfolio:** 13 conference papers and 2 preprints. Venue badges link to conference or proceedings sites; each row identifies its year and track. Tutorials, labs, bridge and workshop contributions are [listed separately](docs/research-and-community.md#tutorials-bridge-and-workshop-contributions). *Verified as of 2026-12-21.*
+**16 papers and preprints across the team’s research portfolio:** 14 conference papers and 2 preprints. Venue badges link to conference or proceedings sites; each row identifies its year and track. Tutorials, labs, bridge and workshop contributions are [listed separately](docs/research-and-community.md#tutorials-bridge-and-workshop-contributions). *Verified as of 2026-12-21.*
 
 | Venue / track | Paper | Public resources |
 | --- | --- | --- |
@@ -179,6 +181,7 @@ Thanks to everyone who contributes to AssetOpsBench.
 | EMNLP 2025 · Industry | [ReAct Meets Industrial IoT: Language Agents for Data Access (IoTBench / ReActXen)](https://aclanthology.org/2025.emnlp-industry.24/) | [Code](https://github.com/IBM/ReActXen) |
 | EMNLP 2025 · Industry | [Generalized Embedding Models for Industry 4.0 Applications](https://aclanthology.org/2025.emnlp-industry.155/) | [Implementation](https://github.com/IBM/FailureSensorIQ/tree/main/LLM-Embeddings) |
 | EMNLP 2025 · Findings | [Fine-Tuned Thoughts: Leveraging Chain-of-Thought Reasoning for Industrial Asset Health Monitoring](https://aclanthology.org/2025.findings-emnlp.1126/) | [Code](https://github.com/IBM/FailureSensorIQ) |
+| EMNLP 2026 · Findings | [From Static Templates to Dynamic Runtime Graphs: A Survey of Workflow Optimization for LLM Agents](https://aclanthology.org/2026.findings-emnlp.1393/) | [Official accepted-paper list](https://2026.emnlp.org/program/find_papers/) |
 | ICLR 2026 | [Adaptive Conformal Anomaly Detection with Time Series Foundation Models for Signal Monitoring](https://proceedings.iclr.cc/paper_files/paper/2026/hash/f54c9fc57aa6e1c72400cc127917fcf8-Abstract-Conference.html) | — |
 | AAAI 2026 · Demonstration | [AssetOpsBench-Live: Privacy-Aware Online Evaluation of Multi-Agent Performance in Industrial Operations](https://ojs.aaai.org/index.php/AAAI/article/view/42372) | [Publication record](https://research.ibm.com/publications/assetopsbench-live-privacy-aware-online-evaluation-of-multi-agent-performance-in-industrial-operations) |
 | AAAI 2026 | [SPIRAL: Symbolic LLM Planning via Grounded and Reflective Search](https://ojs.aaai.org/index.php/AAAI/article/view/40975) | [Code](https://github.com/IBM/SPIRAL) |
