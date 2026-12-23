@@ -73,6 +73,25 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("shell_timeout_sec", message)
         self.assertIn("time_budget_sec", message)
 
+    async def test_install_check_matches_locked_versions(self):
+        agent = StirrupAgent(
+            logs_dir=Path("unused"),
+            model_name="openai/test",
+            context_window_tokens=20_000,
+            shell_timeout_sec=1,
+            time_budget_sec=1,
+            max_turns=1,
+        )
+        with patch.object(agent, "exec_as_agent", new=AsyncMock()) as execute:
+            await agent.install(None)
+        command = execute.await_args.kwargs["command"]
+        lock = Path(__file__).parents[1].joinpath("requirements.txt").read_text()
+        for package in ("stirrup", "litellm"):
+            pin = next(
+                line for line in lock.splitlines() if line.startswith(f"{package}==")
+            )
+            self.assertIn(pin.removeprefix(f"{package}=="), command)
+
     async def test_provider_failures_remain_classified_and_redacted(self):
         cases = (
             ("litellm.AuthenticationError: Invalid API key", AgentAuthenticationError),
