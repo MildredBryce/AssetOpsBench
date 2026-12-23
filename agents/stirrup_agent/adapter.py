@@ -81,7 +81,7 @@ class StirrupAgent(BaseInstalledAgent):
             "from importlib.metadata import version; "
             f"assert version('stirrup') == {self._version or '0.2.1'!r}, "
             "'Rebuild the base image for this Stirrup version'; "
-            "assert version('litellm') == '1.94.0'"
+            "assert version('litellm') == '1.101.3'"
         )
         await self.exec_as_agent(
             environment,

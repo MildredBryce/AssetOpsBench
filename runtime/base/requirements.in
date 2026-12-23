@@ -1,3 +1,4 @@
+# Direct dependencies of the lightweight image; requirements.lock is compiled from this file.
 mcp==1.30.0
 pydantic==2.12.5
 python-dotenv==1.2.2

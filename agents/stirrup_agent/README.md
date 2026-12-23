@@ -7,8 +7,10 @@ This adapter implements Harbor's installed-agent interface. It consumes native t
 Run commands from the repository root. Follow the [Harbor setup guide](../../docs/harbor-runtime.md#install) to create `.venv-harbor`, then install the adapter's locked dependencies. Host CLI and adapter versions are pinned in [runtime/requirements-host.txt](../../runtime/requirements-host.txt) and [requirements.txt](requirements.txt).
 
 ```sh
-uv pip install --python .venv-harbor/bin/python -r runtime/requirements-host.txt -r agents/stirrup_agent/requirements.txt
+uv pip install --python .venv-harbor/bin/python --override agents/stirrup_agent/overrides.txt -r runtime/requirements-host.txt -r agents/stirrup_agent/requirements.txt
 ```
+
+The [override](overrides.txt) is required: moviepy, a Stirrup dependency, caps Pillow below the versions that carry its security fixes.
 
 Before running a task, build the [scientific dependency base](../../docs/harbor-runtime.md#build-the-images-you-need), then build the adapter image:
 
